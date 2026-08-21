@@ -20,12 +20,14 @@ public class HairStyleController {
         this.hairStyleService = hairStyleService;
     }
 
-    @Operation(summary = "헤어스타일 목록 조회")
+    @Operation(summary = "헤어스타일 목록 검색 및 필터")
     @GetMapping
     public List<HairStyleResponse> findAll(
-        @RequestParam(required = false, defaultValue = "") String query
+        @RequestParam(required = false, defaultValue = "") String query,
+        @RequestParam(required = false, defaultValue = "") String category,
+        @RequestParam(required = false, defaultValue = "") String lengthType
     ) {
-        return hairStyleService.findAll(query);
+        return hairStyleService.findAll(query, category, lengthType);
     }
 
     @Operation(summary = "헤어스타일 상세 조회")
@@ -34,4 +36,3 @@ public class HairStyleController {
         return hairStyleService.findBySlug(slug);
     }
 }
-

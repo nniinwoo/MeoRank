@@ -6,8 +6,8 @@
 
 - `frontend/`: Next.js 사용자 화면
   - `src/app/`: 페이지, 레이아웃, 전역 스타일
-  - `src/components/`: 화면 컴포넌트
-  - `src/lib/`: API 호출, 타입, 데모 데이터와 이미지 매핑
+  - `src/components/`: 화면 컴포넌트와 상호작용 테스트
+  - `src/lib/`: API 호출, 타입, 데모 데이터와 slug 이미지 매핑
   - `public/`: 정적·생성형 AI 이미지
 - `backend/`: 하나의 Spring Boot 백엔드 애플리케이션
   - `common/`: 공통 오류 처리
@@ -33,11 +33,12 @@
 cd C:\hair-rank\frontend
 pnpm install
 pnpm dev
+pnpm test
 pnpm lint
 pnpm build
 ```
 
-현재 프런트엔드 자동 테스트 스크립트는 없습니다.
+프런트엔드 컴포넌트 테스트는 Vitest와 React Testing Library를 사용합니다. 반복 실행은 `pnpm test`, 감시 모드는 `pnpm test:watch`입니다.
 
 ### Backend
 
@@ -67,6 +68,8 @@ cd C:\hair-rank\backend
 - H2 시작 시 `DemoDataInitializer`가 넣는 행은 **백엔드 데모 시드 데이터**입니다.
 - API 장애 시 `frontend/src/lib/mock-data.ts`가 제공하는 값은 **프런트엔드 데모 대체 데이터**입니다.
 - 두 데이터를 외부 API에서 수집한 실제 랭킹 또는 실시간 트렌드라고 표현하지 않습니다.
+- 랭킹 응답의 `isDemo=false`는 백엔드 응답이라는 뜻이며 실시간·실제 데이터임을 보장하지 않습니다.
+- 머랭쿠키 개수는 사용자 리뷰 평점이 아니라 트렌드 점수를 5개 기준으로 환산한 표시입니다.
 - 외부 수집, 감정 분석, 배치와 최근 실제 랭킹 유지 정책은 구현되기 전까지 목표 설계로 표시합니다.
 
 ## 환경 변수와 비밀정보

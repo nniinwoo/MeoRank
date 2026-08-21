@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { CookieRating } from "@/components/cookie-rating";
+import { TrendCookieScale } from "@/components/cookie-rating";
 import { useEffect, useMemo, useState } from "react";
 import { fetchRankings } from "@/lib/api";
 import { createDemoResponse } from "@/lib/mock-data";
@@ -55,9 +55,9 @@ function RankingRow({ item }: { item: HairRanking }) {
       </div>
       <div className="ranking-metrics">
         <div><span>트렌드 점수</span><strong>{item.score.toFixed(1)}</strong></div>
-        <CookieRating score={item.score} />
+        <TrendCookieScale score={item.score} />
         <div className="meter"><i style={{ width: `${item.score}%` }} /></div>
-        <small>긍정 {Math.round(item.positiveRatio * 100)}% · 언급 {item.mentionCount.toLocaleString()}건</small>
+        <small>저장 지표 · 긍정 {Math.round(item.positiveRatio * 100)}% · 언급 {item.mentionCount.toLocaleString()}건</small>
       </div>
       <button className="round-link" aria-label={`${item.name} 자세히 보기`}>↗</button>
     </article>
@@ -91,9 +91,9 @@ export function RankingBoard() {
       <div className="section-heading">
         <div>
           <span className="section-kicker">TREND RANKING</span>
-          <h2>지금, 가장 많이 찾는 머리</h2>
+          <h2>기간별로 살펴보는 머리</h2>
         </div>
-        <p>{dateLabel} 기준 · 매일 오전 3시 업데이트</p>
+        <p>{dateLabel} 기준 · 저장된 스냅샷</p>
       </div>
 
       <div className="period-tabs" role="tablist" aria-label="랭킹 기간">
@@ -118,11 +118,12 @@ export function RankingBoard() {
       </div>
 
       <div className="ranking-footnote">
-        <span className={data.isDemo ? "demo-dot" : "live-dot"} />
-        {data.isDemo ? "현재 화면은 API 연결 전 데모 데이터입니다." : "실시간 API 데이터가 연결되었습니다."}
-        <a href="#method">랭킹 산정 방식 보기 →</a>
+        <span className={data.isDemo ? "demo-dot" : "api-dot"} />
+        {data.isDemo
+          ? "백엔드 연결 실패로 프런트엔드 데모 데이터를 표시합니다."
+          : "백엔드의 저장된 스냅샷입니다. 로컬 환경에서는 데모 시드일 수 있습니다."}
+        <a href="#method">목표 산정 방식 보기 →</a>
       </div>
     </section>
   );
 }
-

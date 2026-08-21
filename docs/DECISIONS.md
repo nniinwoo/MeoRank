@@ -42,13 +42,13 @@ ADR(Architecture Decision Record)은 기술을 선택한 이유와 나중에 다
 
 - **날짜:** 2026-08-21
 - **상태:** 채택
-- **배경:** 반응형 포트폴리오 화면을 TypeScript로 만들고 의존성 설치 결과를 잠금 파일로 재현해야 한다.
-- **결정:** Next.js 16과 React 19를 사용하고 패키지 도구는 `pnpm@11.19.0`으로 고정한다. Node.js는 Next.js 요구사항에 맞춰 20.9.0 이상을 사용한다.
-- **검토한 대안:** Vite와 React, npm, Yarn.
-- **장점:** 라우팅과 빌드 구성이 통합되어 있고 pnpm은 설치 공간을 효율적으로 사용하며 잠금 파일 재현성이 좋다.
-- **단점 및 위험:** Next.js의 서버·클라이언트 경계를 학습해야 하고 메이저 버전 변화가 빠르다.
-- **재검토 조건:** 화면이 단순 SPA로 확정되어 Next.js 기능이 불필요해지거나 배포 환경이 Next.js를 지원하지 않을 때.
-- **관련 문서 또는 코드:** [frontend/package.json](../frontend/package.json), [pnpm-lock.yaml](../frontend/pnpm-lock.yaml)
+- **배경:** 반응형 포트폴리오 화면을 TypeScript로 만들고 의존성 설치 결과와 사용자 상호작용 테스트를 재현해야 한다.
+- **결정:** Next.js 16과 React 19를 사용하고 패키지 도구는 `pnpm@11.19.0`으로 고정한다. 클라이언트 컴포넌트 테스트는 Vitest, React Testing Library와 jsdom을 사용한다. 전체 개발 도구 요구사항에 맞춰 Node.js 20.19.0 이상을 사용한다.
+- **검토한 대안:** Vite와 React, npm, Yarn, Jest, 브라우저 E2E 테스트만 사용.
+- **장점:** 라우팅과 빌드 구성이 통합되어 있고 pnpm 잠금 파일로 설치를 재현할 수 있다. Vitest와 Testing Library로 검색·필터 같은 사용자 동작을 빠르게 검증할 수 있다.
+- **단점 및 위험:** Next.js의 서버·클라이언트 경계를 학습해야 하며 jsdom 테스트만으로 실제 브라우저 레이아웃 문제를 모두 발견할 수 없다.
+- **재검토 조건:** async Server Component 테스트가 필요하거나 실제 브라우저 회귀가 늘어 Playwright 같은 E2E 도구가 필요할 때.
+- **관련 문서 또는 코드:** [frontend/package.json](../frontend/package.json), [vitest.config.mts](../frontend/vitest.config.mts), [StyleCatalog 테스트](../frontend/src/components/style-catalog.test.tsx), [pnpm-lock.yaml](../frontend/pnpm-lock.yaml)
 
 ## ADR-005: 랭킹 API 장애 시 프런트엔드 데모 데이터로 대체한다
 

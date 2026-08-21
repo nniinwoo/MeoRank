@@ -41,16 +41,16 @@ Avoid: plastic skin, extreme retouching, fantasy hair, busy background, cropped-
 - 콤마헤어: 한국인 성인 남성, 짧고 단정한 옆머리, 이마가 일부 보이는 쉼표 모양 앞머리
 - 허쉬컷: 한국인 성인 여성, 미디엄 길이, 가볍게 분리된 층과 깃털 같은 질감의 끝선
 
-## 머랭쿠키 평점과 마스코트
+## 트렌드 점수 환산 머랭쿠키와 마스코트
 
 | 파일 | 용도 |
 | --- | --- |
-| `meringue-rating-cookie.png` | 별점을 대체하는 작은 머랭쿠키 |
+| `meringue-rating-cookie.png` | 트렌드 점수를 5개 기준으로 환산해 보여주는 작은 머랭쿠키 |
 | `meorangi-mascot.png` | 팔과 다리가 있는 머랭이 마스코트 |
 
 저장 위치: `frontend/public/images/brand/`
 
-### 평점 환산
+### 트렌드 점수 환산
 
 ```text
 쿠키 개수 = round(clamp(트렌드 점수, 0, 100) / 10) / 2
@@ -61,7 +61,7 @@ Avoid: plastic skin, extreme retouching, fantasy hair, busy background, cropped-
 - 항상 0~5개 범위를 유지하며 0.5개 단위로 표시합니다.
 - 반쪽 쿠키는 별도 이미지를 만들지 않고 동일 쿠키의 왼쪽 절반을 채워 표현합니다.
 
-### 평점 쿠키 프롬프트
+### 점수 환산 쿠키 프롬프트
 
 ```text
 Use case: stylized-concept
@@ -89,4 +89,4 @@ Constraints: genuine transparent background; one character; no text, logo, water
 
 - 생성 방식: Codex 내장 이미지 생성 도구
 - 생성일: 2026-08-21
-- 원본 입력 이미지: 헤어 사진과 평점 쿠키는 없음, 머랭이 마스코트는 평점 쿠키를 디자인 기준으로 사용
+- 원본 입력 이미지: 헤어 사진과 점수 환산 쿠키는 없음, 머랭이 마스코트는 환산 쿠키를 디자인 기준으로 사용

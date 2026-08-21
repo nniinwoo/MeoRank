@@ -10,27 +10,27 @@ export function Hero() {
   return (
     <section className="hero" id="top">
       <div className="hero-copy">
-        <div className="eyebrow"><span /> 매일 새로워지는 헤어 트렌드</div>
+        <div className="eyebrow"><span /> 데모로 먼저 만나는 헤어 트렌드</div>
         <h1>
           오늘 미용실 간다면,
           <br />무슨 머리 <em>할랭?</em>
         </h1>
         <p>
-          검색 관심도와 실제 반응을 모아 지금 가장 뜨는 헤어스타일을
-          알기 쉽게 보여드려요.
+          현재는 예시 스타일과 저장된 랭킹 스냅샷으로 화면을 체험하고,
+          검색과 필터로 원하는 스타일을 살펴볼 수 있어요.
         </p>
         <div className="hero-actions">
-          <a className="primary-button" href="#ranking">오늘의 랭킹 보기 <ArrowIcon /></a>
-          <a className="text-button" href="#method">어떻게 계산하나요?</a>
+          <a className="primary-button" href="#ranking">데모 랭킹 보기 <ArrowIcon /></a>
+          <a className="text-button" href="#method">목표 산정 방식</a>
         </div>
-        <div className="hero-proof" aria-label="서비스 데이터 현황">
-          <div><strong>24</strong><span>분석 스타일</span></div>
-          <div><strong>3.8K</strong><span>오늘의 언급</span></div>
-          <div><strong>AM 03:00</strong><span>매일 업데이트</span></div>
+        <div className="hero-proof" aria-label="현재 데모 데이터 상태">
+          <div><strong>5개</strong><span>예시 스타일</span></div>
+          <div><strong>시드</strong><span>예시 언급 지표</span></div>
+          <div><strong>수동</strong><span>자동 갱신 없음</span></div>
         </div>
       </div>
 
-      <div className="hero-visual" aria-label="이번 주 급상승 헤어스타일 미리보기">
+      <div className="hero-visual" aria-label="데모 헤어스타일 미리보기">
         <div className="orbit orbit-one" />
         <div className="orbit orbit-two" />
         <div className="hero-card hero-card-back">
@@ -48,7 +48,7 @@ export function Hero() {
           <small>HELLO!</small>
         </div>
         <div className="hero-card hero-card-main">
-          <div className="card-badge">AI 이미지 · 이번 주 급상승</div>
+          <div className="card-badge">AI 이미지 · 데모 스타일</div>
           <div className="portrait-frame">
             <Image
               className="hero-hair-photo"
@@ -66,10 +66,9 @@ export function Hero() {
             <p>자연스러운 볼륨 · 손질 보통</p>
           </div>
         </div>
-        <div className="float-pill float-pill-left"><b>92.8</b><span>트렌드 점수</span></div>
-        <div className="float-pill float-pill-right"><b>87%</b><span>긍정 반응</span></div>
+        <div className="float-pill float-pill-left"><b>92.8</b><span>예시 트렌드 점수</span></div>
+        <div className="float-pill float-pill-right"><b>87%</b><span>예시 긍정 지표</span></div>
       </div>
     </section>
   );
 }
-

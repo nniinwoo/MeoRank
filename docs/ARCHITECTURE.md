@@ -36,12 +36,24 @@ Spring Boot → JPA → ranking_snapshots + hair_styles
 
 백엔드 응답의 `isDemo=false`는 프런트엔드 대체 데이터가 사용되지 않았다는 뜻입니다. 기본 H2 프로필의 DB 행 자체는 `DemoDataInitializer`가 넣은 데모 시드이므로 실제 외부 수집 결과가 아닙니다.
 
-### 스타일 API와 화면의 경계
+### 스타일 검색·필터 흐름
 
-- `GET /api/styles`와 `GET /api/styles?query=...`는 전체 목록과 이름·태그 검색을 제공합니다.
-- `GET /api/styles/{slug}`는 상세 조회를 제공합니다.
-- 현재 화면은 이 스타일 API를 호출하지 않습니다.
-- 화면의 스타일 카드와 카테고리 칩은 데모 표시이며 검색 입력과 필터 동작은 구현되지 않았습니다.
+```text
+Next.js StyleCatalog
+        ↓ GET /api/styles?query=...&category=...&lengthType=...
+HairStyleController → HairStyleService → HairStyleRepository
+        ↓
+hair_styles 조건 검색 결과
+        ↓
+프런트엔드 slug 이미지 매핑 → 스타일 카드
+```
+
+- `query`는 이름과 태그를 부분 검색하고, `category`와 `lengthType`은 정확히 일치하는 값을 필터링합니다.
+- 세 파라미터는 모두 선택 사항이며 함께 사용할 수 있습니다.
+- 화면은 펌·커트와 숏·미디엄·롱 버튼을 API 파라미터에 연결합니다.
+- 요청 중에는 로딩, 실패하면 오류와 재시도, 결과가 빈 배열이면 검색 결과 없음 상태를 표시합니다.
+- 스타일 API에는 프런트엔드 데모 대체를 적용하지 않으므로 백엔드 장애가 화면의 오류 상태로 드러납니다.
+- `GET /api/styles/{slug}` 상세 조회는 구현되어 있지만 별도 상세 화면은 아직 없습니다.
 
 ### 현재 데이터 모델
 
@@ -52,10 +64,12 @@ hair_styles (1) ──────────── (N) ranking_snapshots
 
 | 테이블 | 역할 | 주요 제약 |
 |---|---|---|
-| `hair_styles` | 스타일 이름, slug, 설명, 태그, 이미지 등 기준 정보 | `slug` 고유 |
+| `hair_styles` | 스타일 이름, slug, 카테고리, 길이, 설명, 관리 난이도, 톤, 태그 | `slug` 고유 |
 | `ranking_snapshots` | 스타일별 기간·날짜의 순위와 점수 | `hair_style_id + period + snapshot_date` 고유 |
 
 `ranking_snapshots.hair_style_id`가 `hair_styles.id`를 참조합니다. 기간은 일간·주간·월간이며, 랭킹 점수와 긍정 반응 비율도 스냅샷에 저장합니다. Flyway가 두 프로필의 스키마를 만들고 JPA는 `validate`로 매핑을 확인합니다.
+
+현재 `hair_styles`에는 이미지 경로나 바이너리를 저장하지 않습니다. 화면 이미지는 `frontend/src/lib/style-images.ts`가 스타일 slug를 `frontend/public/images/hairstyles`의 파일 경로에 매핑합니다.
 
 ### 로컬과 운영 프로필
 

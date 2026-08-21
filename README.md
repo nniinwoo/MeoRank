@@ -10,26 +10,25 @@
 
 - 반응형 랜딩 페이지와 일간·주간·월간 랭킹 전환
 - Spring Boot 랭킹 API 호출 및 4초 타임아웃·오류 시 프런트엔드 데모 데이터 대체
+- 스타일 이름·태그 검색과 펌·커트 카테고리, 숏·미디엄·롱 길이 필터의 조합
+- 스타일 API 로딩, 오류, 검색 결과 없음과 재시도 상태
 - 생성형 AI 헤어스타일 이미지와 AI 이미지 표시
-- 0~5개, 0.5 단위의 머랭쿠키 평점과 머랭이 마스코트
-- 정적인 스타일 미리보기 카드와 카테고리 칩
+- 트렌드 점수를 0~5개, 0.5 단위로 환산한 머랭쿠키 표시와 머랭이 마스코트
 
-현재 화면에는 검색 입력 기능과 동작하는 카테고리 필터가 없습니다. 카테고리 칩은 표시만 되며, 스타일 미리보기 카드도 프런트엔드 데모 데이터를 사용합니다.
+스타일 화면은 `GET /api/styles`를 호출합니다. 스타일 데이터는 백엔드에서 조회하지만 이미지는 응답에 포함되지 않으며, 프런트엔드가 slug를 이미지 파일 경로에 매핑합니다.
 
 ### 백엔드와 데이터
 
 - Spring Boot 기반 랭킹·스타일 조회 REST API
-- `GET /api/styles?query=...`의 이름·태그 검색
+- `GET /api/styles`의 이름·태그 검색과 선택적 `category`, `lengthType` 결합 필터
 - JPA와 Flyway를 통한 데이터 접근 및 스키마 관리
 - H2 로컬 프로필과 PostgreSQL `prod` 프로필
 - 로컬 시작 시 헤어스타일 5개와 일간·주간·월간 랭킹 스냅샷을 넣는 데모 시드
 
-스타일 검색은 **백엔드 API에만 구현**되어 있으며 현재 사용자 화면과 연결되지 않았습니다. 백엔드 API 응답의 `isDemo=false`는 “프런트엔드 장애 대체 데이터가 아니다”라는 뜻이며, 로컬 DB의 원본 행이 실제 외부 수집 데이터라는 뜻은 아닙니다.
+랭킹 응답의 `isDemo=false`는 “프런트엔드 장애 대체 데이터가 아니다”라는 뜻일 뿐 실시간 데이터라는 의미가 아닙니다. 로컬 H2에서 받은 응답도 `DemoDataInitializer`가 넣은 데모 시드일 수 있습니다.
 
 ## 향후 구현 예정
 
-- 화면 검색 입력과 백엔드 스타일 검색 API 연결
-- 실제로 동작하는 카테고리 필터
 - 네이버·YouTube·X 등 사용 허가를 받은 공식 API 연동
 - 수집 데이터 정규화, 중복 제거 및 원문 저장
 - 감정 분석과 정기 배치
@@ -45,12 +44,13 @@
 |---|---|
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS |
 | 패키지 도구 | pnpm 11.19.0 |
-| Node.js | 20.9.0 이상 |
+| Node.js | 20.19.0 이상 |
 | Backend | Java 21, Spring Boot 3.5, Spring Data JPA, Flyway |
 | Database | H2(local), PostgreSQL(production) |
+| Frontend test | Vitest, React Testing Library, jsdom |
 | Backend test | JUnit 5, MockMvc |
 
-Gradle은 저장소의 Wrapper를 사용하므로 별도로 설치하지 않아도 됩니다. 프런트엔드 테스트 스크립트와 백엔드 전용 린트 작업은 아직 구성되어 있지 않습니다.
+Gradle은 저장소의 Wrapper를 사용하므로 별도로 설치하지 않아도 됩니다. 백엔드 전용 린트 작업은 아직 구성되어 있지 않습니다.
 
 ## 프로젝트 구조
 
@@ -59,9 +59,10 @@ hair-rank/
 ├─ frontend/
 │  ├─ src/
 │  │  ├─ app/          # Next.js 페이지, 레이아웃, 전역 스타일
-│  │  ├─ components/   # 헤더, 히어로, 랭킹, 스타일 카드 등 UI
-│  │  └─ lib/          # API 호출, 타입, 데모 데이터, 이미지 매핑
+│  │  ├─ components/   # UI 컴포넌트와 StyleCatalog 상호작용 테스트
+│  │  └─ lib/          # API 호출, 타입, 데모 데이터, slug 이미지 매핑
 │  ├─ public/          # 생성형 AI 이미지와 정적 이미지
+│  ├─ vitest.config.mts # Vitest와 jsdom 테스트 설정
 │  └─ package.json     # pnpm 실행 명령과 프런트엔드 의존성
 ├─ backend/
 │  ├─ src/main/java/com/meorang/api/
@@ -88,7 +89,7 @@ hair-rank/
 | 방법 | 경로 | 현재 동작 |
 |---|---|---|
 | GET | `/api/rankings` | 최신 랭킹 조회. `period`는 `daily`, `weekly`, `monthly`이며 생략하면 `daily` |
-| GET | `/api/styles` | 스타일 목록 조회. `query`를 생략하면 전체, 입력하면 이름과 태그 검색 |
+| GET | `/api/styles` | 스타일 목록 조회. `query` 이름·태그 검색과 `category=펌|커트`, `lengthType=숏|미디엄|롱` 필터를 선택적으로 조합 |
 | GET | `/api/styles/{slug}` | slug로 스타일 상세 조회 |
 | GET | `/swagger-ui.html` | Swagger UI |
 | GET | `/actuator/health` | 애플리케이션 상태 확인 |
@@ -123,15 +124,16 @@ Copy-Item .env.example .env.local
 pnpm dev
 ```
 
-브라우저에서 `http://localhost:3000`을 엽니다. 린트, 빌드, 빌드 결과 실행 명령은 다음과 같습니다.
+브라우저에서 `http://localhost:3000`을 엽니다. 테스트, 린트, 빌드, 빌드 결과 실행 명령은 다음과 같습니다.
 
 ```powershell
+pnpm test
 pnpm lint
 pnpm build
 pnpm start
 ```
 
-현재 `package.json`에는 프런트엔드 자동 테스트 명령이 없습니다.
+개발 중 테스트를 감시 모드로 실행하려면 `pnpm test:watch`를 사용합니다.
 
 ### 2. 백엔드: 기본 H2 프로필
 

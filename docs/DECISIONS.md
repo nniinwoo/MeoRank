@@ -72,19 +72,19 @@ ADR(Architecture Decision Record)은 기술을 선택한 이유와 나중에 다
 - **장점:** 스키마 변경 순서가 명확하고 로컬·운영에 같은 이력을 적용할 수 있다.
 - **단점 및 위험:** 이미 적용된 마이그레이션을 수정하면 체크섬 문제가 생기며, 되돌리기 전략을 별도로 설계해야 한다.
 - **재검토 조건:** 복잡한 다중 DB 변경이나 선언형 롤백이 필요해 Flyway만으로 관리하기 어려워질 때.
-- **관련 문서 또는 코드:** [V1 마이그레이션](../backend/src/main/resources/db/migration/V1__create_core_tables.sql), [V2 마이그레이션](../backend/src/main/resources/db/migration/V2__add_collection_foundation.sql), [application.yml](../backend/src/main/resources/application.yml)
+- **관련 문서 또는 코드:** [V1 마이그레이션](../backend/src/main/resources/db/migration/V1__create_core_tables.sql), [V2 마이그레이션](../backend/src/main/resources/db/migration/V2__add_collection_foundation.sql), [V3 마이그레이션](../backend/src/main/resources/db/migration/V3__add_naver_blog_collection.sql), [application.yml](../backend/src/main/resources/application.yml)
 
 ## ADR-007: 관측 데이터를 먼저 저장하고 재생 가능한 랭킹 스냅샷을 만든다
 
 - **날짜:** 2026-08-21
 - **상태:** 채택
 - **배경:** 외부 API를 바로 연결하지 않고도 수집 실행 기록, 중복 방지와 랭킹 산정 규칙을 테스트할 기반이 필요하다. 같은 입력이나 같은 날짜의 집계를 반복해도 결과 행이 불필요하게 늘어나면 랭킹을 재현하고 설명하기 어렵다.
-- **결정:** 출처(`data_sources`), 실행(`collection_runs`), 관측(`observations`)을 분리해 저장한다. 같은 출처의 실행 키, 외부 ID와 정규화된 내용 지문을 중복 경계로 사용한다. 일간 생성기는 서울 시간 관측치를 점수화해 `ranking_snapshots`에 저장하며, 같은 기준일은 기존 일간 행을 교체한다. 현재 수집기는 테스트 코드에만 두고 외부 API는 호출하지 않는다.
+- **결정:** 출처(`data_sources`), 실행(`collection_runs`), 관측(`observations`)을 분리해 저장한다. 같은 출처의 실행 키, 외부 ID와 정규화된 내용 지문을 중복 경계로 사용한다. 일간 생성기는 서울 시간 관측치를 점수화해 `ranking_snapshots`에 저장하며, 같은 기준일은 기존 일간 행을 교체한다. 수집 계약은 테스트 수집기와 네이버 블로그 실제 수집기가 함께 사용한다.
 - **검토한 대안:** 외부 응답에서 즉시 점수만 계산하고 원시 관측을 버리는 방식, 실행할 때마다 스냅샷을 누적하는 방식, 외부 ID 하나만으로 중복을 판단하는 방식, 메시지 큐와 별도 수집 마이크로서비스를 먼저 도입하는 방식.
-- **장점:** 입력과 결과 사이를 추적할 수 있고 수집·생성을 안전하게 재실행할 수 있다. 테스트용 입력으로 공식과 API 조회까지 검증할 수 있으며, 향후 공식 API 어댑터를 같은 경계에 추가할 수 있다.
+- **장점:** 입력과 결과 사이를 추적할 수 있고 수집·생성을 안전하게 재실행할 수 있다. 테스트용 입력으로 공식과 API 조회까지 검증하며 네이버 실제 어댑터도 같은 검증·중복·실패 경계를 재사용한다.
 - **단점 및 위험:** 원문 저장량과 개인정보·저작권 관리 부담이 생길 수 있다. 내용 지문은 유사하지만 조금 다른 게시물을 잡지 못하고, 반대로 같은 문구의 별개 게시물을 중복으로 볼 수 있다. 현재 점수는 출처 편향과 스팸을 보정하지 않는다.
 - **재검토 조건:** 실제 출처 약관이 원문 저장을 제한할 때, 동시 수집 경쟁이 잦아질 때, 유사도 기반 중복 제거가 필요할 때, 또는 수집 부하를 별도 서비스·큐로 분리해야 할 때.
-- **관련 문서 또는 코드:** [랭킹 산정 규칙](RANKING_MODEL.md), [V2 마이그레이션](../backend/src/main/resources/db/migration/V2__add_collection_foundation.sql), [수집 서비스](../backend/src/main/java/com/meorang/api/collection/service/ObservationIngestionService.java), [일간 랭킹 생성 서비스](../backend/src/main/java/com/meorang/api/ranking/service/DailyRankingGenerationService.java), [통합 테스트](../backend/src/test/java/com/meorang/api/collection/CollectionRankingIntegrationTest.java)
+- **관련 문서 또는 코드:** [랭킹 산정 규칙](RANKING_MODEL.md), [V2 마이그레이션](../backend/src/main/resources/db/migration/V2__add_collection_foundation.sql), [V3 마이그레이션](../backend/src/main/resources/db/migration/V3__add_naver_blog_collection.sql), [수집 서비스](../backend/src/main/java/com/meorang/api/collection/service/ObservationIngestionService.java), [일간 랭킹 생성 서비스](../backend/src/main/java/com/meorang/api/ranking/service/DailyRankingGenerationService.java), [통합 테스트](../backend/src/test/java/com/meorang/api/collection/CollectionRankingIntegrationTest.java)
 
 ## ADR-008: 수집 실행 이력과 관측 저장 트랜잭션을 분리한다
 
@@ -110,6 +110,30 @@ ADR(Architecture Decision Record)은 기술을 선택한 이유와 나중에 다
 - **재검토 조건:** 한 날짜의 생성 시도 이력을 모두 보존해야 할 때, 여러 공식·모델이 동시에 운영될 때, 입력 데이터 계보나 승인 상태가 필요할 때.
 - **관련 문서 또는 코드:** [랭킹 산정 규칙](RANKING_MODEL.md), [RankingSnapshot](../backend/src/main/java/com/meorang/api/ranking/domain/RankingSnapshot.java), [일간 생성 서비스](../backend/src/main/java/com/meorang/api/ranking/service/DailyRankingGenerationService.java), [V2 마이그레이션](../backend/src/main/resources/db/migration/V2__add_collection_foundation.sql)
 
+## ADR-010: 네이버 블로그 공식 API 수집은 명시적 서버 시작 옵션으로 실행한다
+
+- **날짜:** 2026-08-21
+- **상태:** 채택
+- **배경:** 실제 외부 관측으로 수집 기반을 검증하되, 아직 관리자 API·자동 스케줄러·AI 감정 분석까지 범위를 넓히지 않고 API 호출량과 비용을 통제해야 한다. 사용자가 발급한 키는 새 NAVER API HUB Application의 블로그 검색 API용이다.
+- **결정:** `https://naverapihub.apigw.ntruss.com/search/v1/blog`과 `X-NCP-APIGW-API-KEY-ID`, `X-NCP-APIGW-API-KEY` 헤더를 사용한다. 기본값은 비활성이며 `NAVER_BLOG_COLLECT_ON_STARTUP=true`인 서버 시작 시 서울 시간 오늘을 한 번 수집한다. 등록된 스타일 이름별 날짜순 검색 결과를 하루 범위로 거르고 HTML 표시 태그를 제거한다. 같은 글의 여러 스타일 언급을 보존하기 위해 스타일 slug와 원문 URL의 SHA-256을 외부 ID로 사용하고 URL은 V3의 nullable `source_url`에 보존한다. API가 주지 않는 반응 수와 감정은 0과 UNKNOWN으로 저장한다. 기본 호출량은 스타일당 100개 한 페이지다.
+- **검토한 대안:** 이전 네이버 개발자 센터 엔드포인트와 헤더 사용, 블로그 HTML 크롤링, 시작 시 항상 실행, 공개 관리자 실행 API, 즉시 스케줄러 도입, 제공되지 않은 반응·감정 값 추정.
+- **장점:** 공식 API와 현재 발급 체계를 사용하고 기존 실패 이력·검증·중복 트랜잭션을 재사용한다. 기본 비활성과 낮은 페이지 수로 개발 중 의도하지 않은 호출을 피하고, 원문 링크를 통해 관측 근거를 확인할 수 있다.
+- **단점 및 위험:** 검색 응답은 전체 본문이 아닌 제목·요약이며 작성일은 날짜 단위라 하루 안의 정확한 최신성을 알 수 없다. 키워드 검색 편향, 같은 글의 다중 스타일 집계, API 한도·요금과 약관 변경을 운영 전에 검토해야 한다. 시작 1회 방식은 장기 운영 자동화가 아니다.
+- **재검토 조건:** 자동 일정을 도입할 때, 전체 본문이나 작성자 중복 완화가 필요할 때, API 정책·주소·인증 방식이 바뀔 때, 수집량이 커져 별도 작업 큐가 필요할 때.
+- **관련 문서 또는 코드:** [NAVER 블로그 검색 API](https://api.ncloud-docs.com/docs/naver-api-hub-search-blog), [NAVER API HUB 마이그레이션](https://guide.ncloud-docs.com/docs/apihub-migration), [네이버 수집기](../backend/src/main/java/com/meorang/api/collection/naver/NaverBlogObservationCollector.java), [시작 실행기](../backend/src/main/java/com/meorang/api/collection/naver/NaverBlogDailyCollectionRunner.java), [V3 마이그레이션](../backend/src/main/resources/db/migration/V3__add_naver_blog_collection.sql)
+
+## ADR-011: 수집 데이터 확인 기능은 로컬 읽기 전용 경계로 둔다
+
+- **날짜:** 2026-08-21
+- **상태:** 채택
+- **배경:** 실제 네이버 수집기를 실행한 뒤 어떤 실행과 관측 값이 저장됐는지 코드나 로그만이 아니라 브라우저에서 확인할 방법이 필요하다. 반면 API 키, 내부 중복 식별자와 실패 원문을 일반 응답에 노출하거나 인증 없는 관리자 기능을 운영에 공개하면 안 된다.
+- **결정:** 기본 로컬 프로필은 H2 Console과 `GET /api/collections/naver-blog`를 활성화하고 Next.js `/collections`가 최근 실행과 최신 관측 50건을 표시한다. 조회 서비스는 읽기 전용 트랜잭션을 사용하고 요청 `limit`을 1~100으로 제한한다. 응답에서 API 자격 증명, 외부 ID, 내용 지문과 내부 실패 메시지를 제외한다. `prod` 프로필은 수집 확인 API를 기본 비활성화하고 H2 Console은 항상 비활성화한다.
+- **검토한 대안:** H2 Console만 제공, Swagger UI에서 저장소 엔티티 전체를 조회, 인증 없는 운영 관리자 API 상시 제공, 인증·권한·수정 기능까지 갖춘 관리자 화면을 즉시 구현.
+- **장점:** 초보 개발자도 저장 결과와 원문 링크를 눈으로 확인할 수 있고 수집 이력·중복 수치를 빠르게 진단할 수 있다. 운영 데이터 노출 범위는 명시적 설정으로 분리되고 내부 식별 정보가 DTO 경계를 넘지 않는다.
+- **단점 및 위험:** 메모리 H2는 재시작하면 데이터가 사라진다. 로컬 프로필을 공개 서버에 잘못 배포하거나 prod에서 조회 기능을 명시적으로 켜면 인증 없는 제목·요약이 노출될 수 있다. 이 화면은 검수 승인·삭제·재수집을 수행하는 관리자 도구가 아니다.
+- **재검토 조건:** 실제 운영 데이터 검수자가 생길 때, 사용자 인증과 역할 기반 권한이 도입될 때, 관측 원문 보존 정책이 바뀔 때, 조회·수정 감사 이력 또는 페이지네이션이 필요할 때.
+- **관련 문서 또는 코드:** [아키텍처 문서](ARCHITECTURE.md), [수집 확인 컨트롤러](../backend/src/main/java/com/meorang/api/collection/controller/CollectionInspectionController.java), [수집 확인 서비스](../backend/src/main/java/com/meorang/api/collection/service/CollectionInspectionService.java), [수집 확인 화면](../frontend/src/app/collections/page.tsx), [로컬 설정](../backend/src/main/resources/application.yml), [운영 설정](../backend/src/main/resources/application-prod.yml)
+
 ## V2 최초 커밋 전 정리 근거
 
-안정화 당시 Git 마이그레이션 이력에는 V1만 있었고 V2는 미추적 파일이었습니다. Git 원격·배포 설정이 없고 로컬 Docker·영속 PostgreSQL도 확인되지 않아 V2 안에서 수집 제약, scoring_version과 순위 번호 고유 제약을 함께 정리했습니다. 외부 영속 DB에 기존 V2가 적용된 사실이 확인되면 수정된 체크섬을 사용하지 않고 기존 V2를 복구한 뒤 V3로 분리합니다.
+안정화 당시 Git 마이그레이션 이력에는 V1만 있었고 V2는 미추적 파일이었습니다. Git 원격·배포 설정이 없고 로컬 Docker·영속 PostgreSQL도 확인되지 않아 V2 안에서 수집 제약, scoring_version과 순위 번호 고유 제약을 함께 정리했습니다. 그 뒤 V2가 첫 기능 커밋에 포함됐으므로 더 이상 수정하지 않으며, 네이버 출처와 원문 URL 변경은 V3로 분리했습니다.

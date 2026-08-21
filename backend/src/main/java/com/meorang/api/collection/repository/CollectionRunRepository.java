@@ -11,5 +11,7 @@ public interface CollectionRunRepository extends JpaRepository<CollectionRun, Lo
 
     Optional<CollectionRun> findByDataSourceSourceKeyAndRunKey(String sourceKey, String runKey);
 
+    Optional<CollectionRun> findFirstByDataSourceSourceKeyOrderByStartedAtDesc(String sourceKey);
+
     long countByDataSource(DataSource dataSource);
 }

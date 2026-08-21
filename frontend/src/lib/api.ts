@@ -1,5 +1,6 @@
 import { createDemoResponse } from "./mock-data";
 import type {
+  CollectionInspectionResponse,
   HairStyle,
   RankingPeriod,
   RankingResponse,
@@ -72,4 +73,22 @@ export async function fetchStyleBySlug(slug: string): Promise<HairStyle> {
   }
 
   return (await response.json()) as HairStyle;
+}
+
+export async function fetchNaverCollectionInspection(
+  limit = 50,
+): Promise<CollectionInspectionResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/collections/naver-blog?limit=${limit}`,
+    {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    },
+  );
+
+  if (!response.ok) {
+    throw new ApiResponseError(`Collection API returned ${response.status}`, response.status);
+  }
+
+  return (await response.json()) as CollectionInspectionResponse;
 }

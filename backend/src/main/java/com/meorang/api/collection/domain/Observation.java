@@ -59,6 +59,9 @@ public class Observation {
     @Column(name = "content_text", nullable = false, length = 2000)
     private String contentText;
 
+    @Column(name = "source_url", length = 1000)
+    private String sourceUrl;
+
     @Column(name = "engagement_count", nullable = false)
     private int engagementCount;
 
@@ -80,6 +83,7 @@ public class Observation {
         String fingerprint,
         OffsetDateTime observedAt,
         String contentText,
+        String sourceUrl,
         int engagementCount,
         ObservationSentiment sentiment
     ) {
@@ -90,6 +94,7 @@ public class Observation {
         this.fingerprint = fingerprint;
         this.observedAt = observedAt;
         this.contentText = contentText;
+        this.sourceUrl = sourceUrl;
         this.engagementCount = engagementCount;
         this.sentiment = sentiment;
         this.createdAt = OffsetDateTime.now();
@@ -107,11 +112,23 @@ public class Observation {
         return observedAt;
     }
 
+    public String getContentText() {
+        return contentText;
+    }
+
+    public String getSourceUrl() {
+        return sourceUrl;
+    }
+
     public int getEngagementCount() {
         return engagementCount;
     }
 
     public ObservationSentiment getSentiment() {
         return sentiment;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
     }
 }

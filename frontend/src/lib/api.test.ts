@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchStyleBySlug, fetchStyles } from "@/lib/api";
+import { fetchNaverCollectionInspection, fetchStyleBySlug, fetchStyles } from "@/lib/api";
 
 describe("fetchStyles", () => {
   afterEach(() => {
@@ -62,6 +62,48 @@ describe("fetchStyles", () => {
     await expect(fetchStyleBySlug("not-a-style")).rejects.toMatchObject({
       status: 404,
       message: "Style detail API returned 404",
+    });
+  });
+
+  it("fetches the Naver collection inspection with a safe limit", async () => {
+    const inspection = {
+      sourceKey: "naver-blog",
+      sourceName: "네이버 블로그 검색",
+      totalObservationCount: 305,
+      latestRun: {
+        runId: 1,
+        runKey: "naver-blog-daily-2026-08-21",
+        status: "COMPLETED" as const,
+        windowStart: "2026-08-21T00:00:00+09:00",
+        windowEnd: "2026-08-22T00:00:00+09:00",
+        fetchedCount: 307,
+        insertedCount: 305,
+        duplicateCount: 2,
+        startedAt: "2026-08-21T22:42:20+09:00",
+        finishedAt: "2026-08-21T22:42:25+09:00",
+      },
+      observations: [],
+    };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => inspection,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchNaverCollectionInspection(25)).resolves.toEqual(inspection);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8080/api/collections/naver-blog?limit=25",
+      expect.objectContaining({ cache: "no-store" }),
+    );
+  });
+
+  it("keeps the status when the collection inspection is disabled", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+
+    await expect(fetchNaverCollectionInspection()).rejects.toMatchObject({
+      status: 404,
+      message: "Collection API returned 404",
     });
   });
 });

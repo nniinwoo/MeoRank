@@ -23,6 +23,7 @@ public class ObservationPersistenceService {
     private static final int EXTERNAL_ID_MAX_LENGTH = 160;
     private static final int STYLE_SLUG_MAX_LENGTH = 80;
     private static final int CONTENT_MAX_LENGTH = 2000;
+    private static final int SOURCE_URL_MAX_LENGTH = 1000;
 
     private final CollectionRunRepository collectionRunRepository;
     private final ObservationRepository observationRepository;
@@ -106,6 +107,7 @@ public class ObservationPersistenceService {
                 item.fingerprint(),
                 item.source().observedAt(),
                 item.source().contentText(),
+                normalizeSourceUrl(item.source().sourceUrl()),
                 item.source().engagementCount(),
                 item.source().sentiment()
             ))
@@ -143,6 +145,13 @@ public class ObservationPersistenceService {
         if (item.contentText().length() > CONTENT_MAX_LENGTH) {
             throw validationError(index, "관측 내용이 허용 길이를 초과했습니다.");
         }
+        if (item.sourceUrl() != null && item.sourceUrl().isBlank()) {
+            throw validationError(index, "원문 URL은 비어 있을 수 없습니다.");
+        }
+        if (item.sourceUrl() != null
+            && item.sourceUrl().strip().length() > SOURCE_URL_MAX_LENGTH) {
+            throw validationError(index, "원문 URL이 허용 길이를 초과했습니다.");
+        }
         if (item.observedAt() == null) {
             throw validationError(index, "관측 시각은 필수입니다.");
         }
@@ -162,6 +171,10 @@ public class ObservationPersistenceService {
         return new CollectionIngestionException(
             "수집 결과 " + (index + 1) + "번째 항목이 유효하지 않습니다: " + reason
         );
+    }
+
+    private String normalizeSourceUrl(String sourceUrl) {
+        return sourceUrl == null ? null : sourceUrl.strip();
     }
 
     private record PreparedObservation(

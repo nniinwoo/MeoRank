@@ -1,4 +1,6 @@
+import Image from "next/image";
 import { demoRankings } from "@/lib/mock-data";
+import { getStyleImage } from "@/lib/style-images";
 
 export function StyleCatalog() {
   return (
@@ -17,10 +19,16 @@ export function StyleCatalog() {
       <div className="catalog-grid">
         {demoRankings.slice(0, 4).map((item, index) => (
           <article className={`catalog-card catalog-${item.tone}`} key={item.slug}>
-            <div className="catalog-art" aria-hidden="true">
-              <span>0{index + 1}</span>
-              <div className={`catalog-hair catalog-hair-${index + 1}`} />
-              <div className="catalog-face" />
+            <div className="catalog-art">
+              <Image
+                className="catalog-photo"
+                src={getStyleImage(item.slug)}
+                alt={`${item.name} 헤어스타일 예시`}
+                fill
+                sizes="(max-width: 700px) 50vw, (max-width: 1000px) 50vw, 25vw"
+              />
+              <span className="catalog-number">0{index + 1}</span>
+              <span className="ai-image-badge">AI 생성 이미지</span>
             </div>
             <div className="catalog-copy">
               <span>{item.category} · {item.lengthType}</span>

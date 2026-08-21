@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { fetchRankings } from "@/lib/api";
 import { createDemoResponse } from "@/lib/mock-data";
+import { getStyleImage } from "@/lib/style-images";
 import type { HairRanking, RankingPeriod, RankingResponse } from "@/lib/types";
 
 const periods: Array<{ id: RankingPeriod; label: string; caption: string }> = [
@@ -22,9 +24,15 @@ function Movement({ change }: { change: number }) {
 
 function HairVisual({ item }: { item: HairRanking }) {
   return (
-    <div className={`hair-visual tone-${item.tone}`} aria-hidden="true">
-      <div className={`hair-shape hair-${item.slug}`} />
-      <div className="hair-face" />
+    <div className={`hair-visual tone-${item.tone}`}>
+      <Image
+        className="hair-photo"
+        src={getStyleImage(item.slug)}
+        alt={`${item.name} 헤어스타일 예시`}
+        fill
+        sizes="(max-width: 700px) 76px, 105px"
+      />
+      <span className="ai-image-badge">AI</span>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 const ArrowIcon = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true">
     <path d="m7 4 6 6-6 6" />
@@ -33,15 +35,29 @@ export function Hero() {
         <div className="orbit orbit-two" />
         <div className="hero-card hero-card-back">
           <span>NEW</span>
-          <div className="mini-hair mini-hair-coral" />
+          <div className="mini-hair">
+            <Image
+              className="mini-hair-photo"
+              src="/images/hairstyles/hush-cut.png"
+              alt="허쉬컷 헤어스타일 예시"
+              fill
+              sizes="118px"
+            />
+          </div>
           <strong>허쉬컷</strong>
           <small>+8</small>
         </div>
         <div className="hero-card hero-card-main">
-          <div className="card-badge">이번 주 급상승</div>
+          <div className="card-badge">AI 이미지 · 이번 주 급상승</div>
           <div className="portrait-frame">
-            <div className="portrait-face" />
-            <div className="portrait-hair" />
+            <Image
+              className="hero-hair-photo"
+              src="/images/hairstyles/shadow-perm.png"
+              alt="쉐도우펌 헤어스타일 예시"
+              fill
+              sizes="300px"
+              preload
+            />
             <div className="spark spark-one">✦</div>
             <div className="spark spark-two">✦</div>
           </div>

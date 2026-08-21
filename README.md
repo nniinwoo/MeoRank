@@ -7,11 +7,14 @@
 - 일간·주간·월간 헤어스타일 랭킹
 - 헤어스타일 검색 및 카테고리 필터
 - 반응형 랜딩 페이지
+- 생성형 AI 헤어스타일 이미지와 화면 내 AI 표시
 - Spring Boot 기반 스타일·랭킹 REST API
 - H2 로컬 DB와 PostgreSQL 운영 프로필
 - API 장애 시에도 확인 가능한 Frontend 데모 데이터
 
 ## 기술 구성
+
+이미지 제작 기준과 파일 목록은 [생성형 AI 헤어 이미지 가이드](docs/AI_IMAGES.md)에 기록합니다.
 
 - Frontend: Next.js, TypeScript, Tailwind CSS
 - Backend: Java 21, Spring Boot, Spring Data JPA, Flyway

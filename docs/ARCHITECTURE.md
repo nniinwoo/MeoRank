@@ -68,19 +68,56 @@ Spring Boot → JPA → hair_styles
 
 상세 페이지는 AI 이미지, 이름, 설명, 카테고리, 길이, 손질 난이도와 태그를 표시하고 AI 이미지가 참고용임을 안내합니다. Next.js 경로 전환 중에는 로딩 화면을, 비정상 API 응답에는 오류와 재시도를, 존재하지 않는 slug에는 전용 404 화면을 표시합니다. 뒤로 가기 버튼과 홈의 스타일 목록으로 이동하는 링크도 제공합니다.
 
+### 수집 데이터 기반과 일간 랭킹 생성
+
+```text
+ObservationIngestionService (조정자, 트랜잭션 없음)
+        ↓
+CollectionRunLifecycleService.start (REQUIRES_NEW)
+        ↓ collection_runs RUNNING 독립 커밋
+ObservationCollector (현재 테스트 구현만 존재)
+        ↓
+ObservationPersistenceService (관측 저장 트랜잭션)
+        ├─ 입력 전체 검증
+        ├─ 외부 ID·내용 지문 중복 처리
+        └─ observations 저장 + COMPLETED 갱신
+                         ↓ 성공 시 함께 커밋
+
+수집기·검증·저장 실패
+        ↓ 관측 저장 전체 롤백
+CollectionRunLifecycleService.markFailed (REQUIRES_NEW)
+        ↓ FAILED + 종료 시각 + 안전한 오류 분류 커밋
+
+observations → DailyRankingGenerationService
+        ↓ 서울 시간 일간 집계, 미래 날짜 거부
+ranking_snapshots (DAILY_V1)
+        ↓
+GET /api/rankings?period=daily
+```
+
+같은 출처·실행 키는 상태와 관계없이 기존 실행을 재사용합니다. FAILED 실행도 감사 이력을 덮어쓰지 않으며 재시도에는 새 runKey가 필요합니다. 동시 실행은 DB 고유 제약으로 단일 실행을 보장하고, 서로 다른 실행이 같은 관측을 경쟁 저장하면 패배한 트랜잭션을 롤백한 뒤 한 번 재검사해 중복으로 처리합니다. 원래 예외 메시지와 데이터 값은 실패 이력에 저장하지 않습니다.
+
+외부 API 어댑터, 실행용 공개 API와 스케줄러는 없습니다. 현재 테스트 수집기는 fixture가 정한 관측값과 감정 값을 전달하므로 실제 수집이나 AI 감정 분석으로 표현하지 않습니다. 자세한 검증·점수·재실행 규칙은 [랭킹 산정 규칙](RANKING_MODEL.md)에 기록합니다.
+
 ### 현재 데이터 모델
 
 ```text
-hair_styles (1) ──────────── (N) ranking_snapshots
-                      ranking_snapshots.hair_style_id
+data_sources (1) ─── (N) collection_runs
+      │                       │
+      └─────── (N) observations (N) ─── (1) hair_styles
+                         │                    │
+                         └ 수집 입력           └── (N) ranking_snapshots
 ```
 
 | 테이블 | 역할 | 주요 제약 |
 |---|---|---|
 | `hair_styles` | 스타일 이름, slug, 카테고리, 길이, 설명, 관리 난이도, 톤, 태그 | `slug` 고유 |
-| `ranking_snapshots` | 스타일별 기간·날짜의 순위와 점수 | `hair_style_id + period + snapshot_date` 고유 |
+| `data_sources` | 수집 출처의 키, 종류와 활성 상태 | `source_key` 고유 |
+| `collection_runs` | 출처별 수집 구간, 상태, 처리 건수, 종료 시각과 안전한 오류 분류 | `data_source_id + run_key` 고유 |
+| `observations` | 출처에서 관측한 스타일 언급, 반응 수와 현재 입력 감정 값 | 출처별 `external_id`, 출처별 `fingerprint` 고유 |
+| `ranking_snapshots` | 스타일별 기간·날짜의 순위, 점수, 산정 버전과 생성 시각 | 스타일·기간·날짜 및 기간·날짜·순위 각각 고유 |
 
-`ranking_snapshots.hair_style_id`가 `hair_styles.id`를 참조합니다. 기간은 일간·주간·월간이며, 랭킹 점수와 긍정 반응 비율도 스냅샷에 저장합니다. Flyway가 두 프로필의 스키마를 만들고 JPA는 `validate`로 매핑을 확인합니다.
+`observations`는 출처, 수집 실행과 헤어스타일을 참조하고, `ranking_snapshots`는 헤어스타일을 참조합니다. 일간 생성은 관측이 없으면 기존 결과를 보존하고, 같은 날짜는 중복 없이 교체합니다. 가장 최근 이전 일간 스냅샷으로 `rankChange`를 계산하며 미래 날짜는 거부합니다. `scoring_version`, `created_at`, `snapshot_date`로 산정 규칙·생성 시각·서울 시간 집계일을 추적하고 API도 `scoringVersion`, `generatedAt`, `snapshotDate`를 반환합니다. Flyway V1은 핵심 테이블, 아직 최초 커밋 전인 V2는 수집 기반·산정 버전·순위 고유 제약을 구성하며 JPA는 두 프로필에서 `validate`로 확인합니다.
 
 현재 `hair_styles`에는 이미지 경로나 바이너리를 저장하지 않습니다. 화면 이미지는 `frontend/src/lib/style-images.ts`가 스타일 slug를 `frontend/public/images/hairstyles`의 파일 경로에 매핑합니다.
 
@@ -94,13 +131,15 @@ hair_styles (1) ──────────── (N) ranking_snapshots
 | 데이터 수명 | 서버 종료 시 소멸 | PostgreSQL 볼륨·서버 정책에 따라 유지 |
 | Flyway/JPA | Flyway 사용, JPA validate | Flyway 사용, JPA validate |
 
+현재 자동 테스트는 PostgreSQL 호환 모드 H2에서 중복·동시성까지 검증합니다. SQL과 트랜잭션 경계는 PostgreSQL에서도 같은 제약을 사용하지만 실제 PostgreSQL의 락 대기·교착 판정은 아직 자동 검증하지 않았으며 운영 전 Testcontainers 또는 CI PostgreSQL 검증이 필요합니다.
+
 ### CORS 경계
 
 Spring Boot의 CORS 설정은 `/api/**`에만 적용됩니다. 허용 Origin은 `FRONTEND_ORIGIN` 한 개이며 기본값은 `http://localhost:3000`, 허용 메서드는 현재 `GET`입니다. Swagger UI와 Actuator 경로는 이 API CORS 매핑 대상이 아닙니다.
 
 ### 아직 없는 구성
 
-외부 API 수집, 원문 저장, 정규화, 중복 제거, 감정 분석, 자동 배치, 실제 데이터 기반 집계, “가장 최근 실제 랭킹” 유지 정책은 현재 코드에 없습니다.
+공식 외부 API 어댑터, 수집 실행용 공개 API, 자동 스케줄러, 헤어 키워드·동의어 정규화, AI 감정 분석, 주간·월간 관측 기반 생성, 출처 편향·스팸 보정과 “가장 최근 검증된 실제 랭킹” 유지 정책은 현재 코드에 없습니다. 관측 원문 저장, 기본 내용 정규화·중복 방지와 일간 집계 기반은 구현됐지만 테스트 입력으로만 검증되었으며 실제 외부 데이터 파이프라인은 아닙니다.
 
 ## To-Be: 목표 설계
 

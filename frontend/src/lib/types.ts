@@ -38,6 +38,8 @@ export type HairRanking = {
 export type RankingResponse = {
   period: RankingPeriod;
   snapshotDate: string;
+  scoringVersion: string;
+  generatedAt: string;
   isDemo: boolean;
   rankings: HairRanking[];
 };

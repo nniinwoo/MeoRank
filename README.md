@@ -26,16 +26,25 @@
 - JPA와 Flyway를 통한 데이터 접근 및 스키마 관리
 - H2 로컬 프로필과 PostgreSQL `prod` 프로필
 - 로컬 시작 시 헤어스타일 5개와 일간·주간·월간 랭킹 스냅샷을 넣는 데모 시드
+- Flyway V2의 데이터 출처·수집 실행·관측 데이터 스키마와 JPA 도메인
+- 실행 이력을 먼저 독립 커밋하고 관측 실패는 롤백한 뒤 `FAILED`를 별도 커밋하는 수집 트랜잭션 경계
+- 수집 기간·공백·DB 길이·null·음수·스타일 존재 여부를 저장 전에 검사하는 안전한 입력 검증
+- 실행 키·외부 ID·정규화 내용 지문과 DB 고유 제약을 이용한 순차·동시 중복 방지
+- 테스트용 수집기 입력을 서울 시간 일간 랭킹으로 생성하며 미래 날짜·빈 입력·재생성을 검증하는 서비스
+- `scoringVersion`, 생성 시각과 기준일을 저장하고 랭킹 API로 제공하는 산정 이력
+
+수집 기반은 테스트로 실행할 수 있지만 실제 외부 API 어댑터, 실행 API와 스케줄러는 없습니다. 관측 입력의 감정 값도 AI가 계산한 결과가 아니라 테스트 fixture가 제공합니다. 같은 `runKey`는 상태와 관계없이 재사용하고, 실패 실행을 다시 시도하려면 새 `runKey`를 사용합니다. 오류 이력에는 API 키, 원문 전체나 입력 식별자 값을 저장하지 않습니다. 트랜잭션·검증·점수 규칙은 [랭킹 산정 규칙](docs/RANKING_MODEL.md)에 정리되어 있습니다.
 
 랭킹 응답의 `isDemo=false`는 “프런트엔드 장애 대체 데이터가 아니다”라는 뜻일 뿐 실시간 데이터라는 의미가 아닙니다. 로컬 H2에서 받은 응답도 `DemoDataInitializer`가 넣은 데모 시드일 수 있습니다.
 
 ## 향후 구현 예정
 
 - 네이버·YouTube·X 등 사용 허가를 받은 공식 API 연동
-- 수집 데이터 정규화, 중복 제거 및 원문 저장
-- 감정 분석과 정기 배치
-- 실제 지표 기반 랭킹 스냅샷 생성
+- 공식 API 데이터의 헤어 키워드·동의어 정규화와 스타일 매칭 검수
+- AI 감정 분석과 자동 수집·정기 배치
+- 주간·월간 실제 지표 랭킹 생성과 출처 편향·스팸 보정
 - 외부 API 장애 시 최근 실제 랭킹을 유지하는 정책
+- 오래 남은 `RUNNING` 실행 복구와 운영 알림
 - 관리자 검수 화면과 배포 자동화
 
 위 항목은 목표 설계이며 현재 구현 범위가 아닙니다. 화면의 데이터 산정 설명 문구도 이 목표를 설명하는 콘텐츠로, 실제 수집 파이프라인과 아직 연결되어 있지 않습니다.
@@ -68,21 +77,22 @@ hair-rank/
 │  └─ package.json     # pnpm 실행 명령과 프런트엔드 의존성
 ├─ backend/
 │  ├─ src/main/java/com/meorang/api/
+│  │  ├─ collection/   # 출처·실행·관측, 실패 이력, 검증과 동시 중복 방지
 │  │  ├─ common/       # 공통 오류 응답과 예외 처리
 │  │  ├─ config/       # CORS와 데모 시드 설정
-│  │  ├─ ranking/      # 랭킹 Controller, Service, Repository, Domain, DTO
+│  │  ├─ ranking/      # 랭킹 조회와 일간 스냅샷 생성
 │  │  └─ style/        # 스타일 Controller, Service, Repository, Domain, DTO
 │  ├─ src/main/resources/
 │  │  ├─ application.yml       # H2 기반 기본 프로필
 │  │  ├─ application-prod.yml  # PostgreSQL prod 프로필
-│  │  └─ db/migration/         # Flyway 스키마 변경
-│  └─ src/test/        # 랭킹·스타일 API 통합 테스트
-├─ docs/               # 아키텍처, ADR, 이미지 제작 기록
+│  │  └─ db/migration/         # V1 핵심·V2 수집 기반 Flyway 변경
+│  └─ src/test/        # 랭킹·스타일 API와 수집·생성 통합 테스트
+├─ docs/               # 아키텍처, ADR, 랭킹 공식과 이미지 제작 기록
 ├─ .env.example        # 전체 환경 변수 참고 목록
 └─ docker-compose.yml  # PostgreSQL 한 개만 실행
 ```
 
-이미지 제작 기준과 파일 목록은 [생성형 AI 헤어 이미지 가이드](docs/AI_IMAGES.md), 현재와 목표 구조는 [아키텍처 문서](docs/ARCHITECTURE.md), 기술 선택 근거는 [기술 결정 기록](docs/DECISIONS.md)에서 확인할 수 있습니다.
+이미지 제작 기준과 파일 목록은 [생성형 AI 헤어 이미지 가이드](docs/AI_IMAGES.md), 산정 공식은 [랭킹 산정 규칙](docs/RANKING_MODEL.md), 현재와 목표 구조는 [아키텍처 문서](docs/ARCHITECTURE.md), 기술 선택 근거는 [기술 결정 기록](docs/DECISIONS.md)에서 확인할 수 있습니다.
 
 ## API
 
@@ -90,13 +100,13 @@ hair-rank/
 
 | 방법 | 경로 | 현재 동작 |
 |---|---|---|
-| GET | `/api/rankings` | 최신 랭킹 조회. `period`는 `daily`, `weekly`, `monthly`이며 생략하면 `daily` |
+| GET | `/api/rankings` | 최신 랭킹 조회. `period`는 `daily`, `weekly`, `monthly`이며 생략하면 `daily`. 응답에 `snapshotDate`, `scoringVersion`, `generatedAt` 포함 |
 | GET | `/api/styles` | 스타일 목록 조회. `query` 이름·태그 검색과 `category=펌|커트|스타일링`, `lengthType=숏|미디엄|롱` 필터를 선택적으로 조합 |
 | GET | `/api/styles/{slug}` | slug로 스타일 상세 조회. Next.js `/styles/[slug]` 화면이 호출하며 없는 slug는 404 |
 | GET | `/swagger-ui.html` | Swagger UI |
 | GET | `/actuator/health` | 애플리케이션 상태 확인 |
 
-랭킹 데이터가 없으면 랭킹 API는 404를 반환합니다. 지원하지 않는 기간은 400, 존재하지 않는 스타일 slug는 404를 반환합니다.
+랭킹 데이터가 없으면 랭킹 API는 404를 반환합니다. 지원하지 않는 기간은 400, 존재하지 않는 스타일 slug는 404를 반환합니다. 관측 기반 일간 생성은 `DAILY_V1`, 백엔드 데모 시드는 `DEMO_SEED_V1`, 프런트엔드 장애 대체는 `FRONTEND_DEMO_V1`로 구분합니다.
 
 ## 설치와 실행
 

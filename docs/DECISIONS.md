@@ -72,4 +72,44 @@ ADR(Architecture Decision Record)은 기술을 선택한 이유와 나중에 다
 - **장점:** 스키마 변경 순서가 명확하고 로컬·운영에 같은 이력을 적용할 수 있다.
 - **단점 및 위험:** 이미 적용된 마이그레이션을 수정하면 체크섬 문제가 생기며, 되돌리기 전략을 별도로 설계해야 한다.
 - **재검토 조건:** 복잡한 다중 DB 변경이나 선언형 롤백이 필요해 Flyway만으로 관리하기 어려워질 때.
-- **관련 문서 또는 코드:** [V1 마이그레이션](../backend/src/main/resources/db/migration/V1__create_core_tables.sql), [application.yml](../backend/src/main/resources/application.yml)
+- **관련 문서 또는 코드:** [V1 마이그레이션](../backend/src/main/resources/db/migration/V1__create_core_tables.sql), [V2 마이그레이션](../backend/src/main/resources/db/migration/V2__add_collection_foundation.sql), [application.yml](../backend/src/main/resources/application.yml)
+
+## ADR-007: 관측 데이터를 먼저 저장하고 재생 가능한 랭킹 스냅샷을 만든다
+
+- **날짜:** 2026-08-21
+- **상태:** 채택
+- **배경:** 외부 API를 바로 연결하지 않고도 수집 실행 기록, 중복 방지와 랭킹 산정 규칙을 테스트할 기반이 필요하다. 같은 입력이나 같은 날짜의 집계를 반복해도 결과 행이 불필요하게 늘어나면 랭킹을 재현하고 설명하기 어렵다.
+- **결정:** 출처(`data_sources`), 실행(`collection_runs`), 관측(`observations`)을 분리해 저장한다. 같은 출처의 실행 키, 외부 ID와 정규화된 내용 지문을 중복 경계로 사용한다. 일간 생성기는 서울 시간 관측치를 점수화해 `ranking_snapshots`에 저장하며, 같은 기준일은 기존 일간 행을 교체한다. 현재 수집기는 테스트 코드에만 두고 외부 API는 호출하지 않는다.
+- **검토한 대안:** 외부 응답에서 즉시 점수만 계산하고 원시 관측을 버리는 방식, 실행할 때마다 스냅샷을 누적하는 방식, 외부 ID 하나만으로 중복을 판단하는 방식, 메시지 큐와 별도 수집 마이크로서비스를 먼저 도입하는 방식.
+- **장점:** 입력과 결과 사이를 추적할 수 있고 수집·생성을 안전하게 재실행할 수 있다. 테스트용 입력으로 공식과 API 조회까지 검증할 수 있으며, 향후 공식 API 어댑터를 같은 경계에 추가할 수 있다.
+- **단점 및 위험:** 원문 저장량과 개인정보·저작권 관리 부담이 생길 수 있다. 내용 지문은 유사하지만 조금 다른 게시물을 잡지 못하고, 반대로 같은 문구의 별개 게시물을 중복으로 볼 수 있다. 현재 점수는 출처 편향과 스팸을 보정하지 않는다.
+- **재검토 조건:** 실제 출처 약관이 원문 저장을 제한할 때, 동시 수집 경쟁이 잦아질 때, 유사도 기반 중복 제거가 필요할 때, 또는 수집 부하를 별도 서비스·큐로 분리해야 할 때.
+- **관련 문서 또는 코드:** [랭킹 산정 규칙](RANKING_MODEL.md), [V2 마이그레이션](../backend/src/main/resources/db/migration/V2__add_collection_foundation.sql), [수집 서비스](../backend/src/main/java/com/meorang/api/collection/service/ObservationIngestionService.java), [일간 랭킹 생성 서비스](../backend/src/main/java/com/meorang/api/ranking/service/DailyRankingGenerationService.java), [통합 테스트](../backend/src/test/java/com/meorang/api/collection/CollectionRankingIntegrationTest.java)
+
+## ADR-008: 수집 실행 이력과 관측 저장 트랜잭션을 분리한다
+
+- **날짜:** 2026-08-21
+- **상태:** 채택
+- **배경:** 실행 행과 관측을 한 트랜잭션에 저장하면 수집기나 관측 저장 실패 시 실행 이력까지 롤백된다. 같은 클래스 내부에서 REQUIRES_NEW 메서드를 호출하면 Spring 프록시가 적용되지 않는 문제도 피해야 한다.
+- **결정:** 트랜잭션이 없는 ObservationIngestionService가 흐름을 조정한다. 별도 빈인 CollectionRunLifecycleService가 REQUIRES_NEW로 RUNNING 시작과 FAILED 종료를 각각 독립 커밋하고, ObservationPersistenceService는 모든 관측과 COMPLETED 전환을 하나의 트랜잭션으로 처리한다. 실패한 runKey는 종료된 감사 이력으로 재사용하며 재시도는 새 runKey로 요청한다. 동시 같은 runKey는 DB 고유 제약으로 하나만 시작하고, 동시 관측 중복은 패배한 저장 트랜잭션을 한 번 재실행해 중복으로 해석한다.
+- **검토한 대안:** 실행·관측을 한 트랜잭션에 저장, 같은 서비스의 내부 REQUIRES_NEW 호출, FAILED 행을 같은 runKey로 초기화해 재시도, 분산 락·메시지 큐 도입.
+- **장점:** 불완전한 관측은 남지 않으면서 실패 상태·종료 시각·안전한 오류 분류를 보존한다. 실행 키 멱등성과 동시성 동작을 DB 제약과 짧은 트랜잭션으로 설명할 수 있다.
+- **단점 및 위험:** 프로세스 강제 종료 시 RUNNING 행이 남을 수 있다. 트랜잭션이 여러 번 열리고, H2에서 통과한 제약 경쟁이 PostgreSQL의 락 대기·교착 판정과 완전히 같다고 보장할 수 없다.
+- **재검토 조건:** 오래된 RUNNING 복구가 필요할 때, 재시도 횟수·백오프 정책이 필요할 때, 실제 수집량이 커져 큐나 작업 분리가 필요할 때, PostgreSQL 동시성 검증에서 다른 전략이 필요할 때.
+- **관련 문서 또는 코드:** [랭킹 산정 규칙](RANKING_MODEL.md), [수집 조정자](../backend/src/main/java/com/meorang/api/collection/service/ObservationIngestionService.java), [실행 생명주기](../backend/src/main/java/com/meorang/api/collection/service/CollectionRunLifecycleService.java), [관측 저장](../backend/src/main/java/com/meorang/api/collection/service/ObservationPersistenceService.java)
+
+## ADR-009: 랭킹 산정 이력은 기존 스냅샷 메타데이터로 추적한다
+
+- **날짜:** 2026-08-21
+- **상태:** 채택
+- **배경:** 생성 결과가 어떤 규칙으로 언제 어떤 날짜를 집계했는지 추적해야 하지만, 현재는 단일 일간 공식과 작은 데이터 규모라 별도 이력 테이블의 운영 비용이 더 크다.
+- **결정:** ranking_snapshots에 scoring_version을 추가하고 기존 created_at과 snapshot_date를 생성 시각과 집계 대상일로 사용한다. 한 번 생성한 행은 같은 scoringVersion·generatedAt을 공유한다. API도 scoringVersion, generatedAt, snapshotDate를 반환한다. 관측 기반 일간은 DAILY_V1, 백엔드 데모는 DEMO_SEED_V1, 프런트엔드 대체는 FRONTEND_DEMO_V1이다. 같은 날짜의 순위 번호에는 DB 고유 제약을 둔다.
+- **검토한 대안:** ranking_generations 이력 테이블, 공식 전체를 JSON으로 저장, 코드와 문서에만 버전을 기록.
+- **장점:** 새 관계와 조인 없이 현재 API·DB에서 규칙 버전과 생성 시각을 확인할 수 있다. 기존 날짜가 서울 시간 하루 범위를 의미하므로 별도 시작·종료 컬럼도 필요하지 않다.
+- **단점 및 위험:** 메타데이터가 스타일별 행에 반복되고 재생성하면 이전 생성 시각을 보존하지 않는다. 세부 입력 건수, 코드 커밋과 모델 신뢰도까지는 기록하지 않는다.
+- **재검토 조건:** 한 날짜의 생성 시도 이력을 모두 보존해야 할 때, 여러 공식·모델이 동시에 운영될 때, 입력 데이터 계보나 승인 상태가 필요할 때.
+- **관련 문서 또는 코드:** [랭킹 산정 규칙](RANKING_MODEL.md), [RankingSnapshot](../backend/src/main/java/com/meorang/api/ranking/domain/RankingSnapshot.java), [일간 생성 서비스](../backend/src/main/java/com/meorang/api/ranking/service/DailyRankingGenerationService.java), [V2 마이그레이션](../backend/src/main/resources/db/migration/V2__add_collection_foundation.sql)
+
+## V2 최초 커밋 전 정리 근거
+
+안정화 당시 Git 마이그레이션 이력에는 V1만 있었고 V2는 미추적 파일이었습니다. Git 원격·배포 설정이 없고 로컬 Docker·영속 PostgreSQL도 확인되지 않아 V2 안에서 수집 제약, scoring_version과 순위 번호 고유 제약을 함께 정리했습니다. 외부 영속 DB에 기존 V2가 적용된 사실이 확인되면 수정된 체크섬을 사용하지 않고 기존 V2를 복구한 뒤 V3로 분리합니다.

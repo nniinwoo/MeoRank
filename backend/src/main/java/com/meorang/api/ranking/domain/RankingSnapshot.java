@@ -20,10 +20,16 @@ import java.time.OffsetDateTime;
 @Entity
 @Table(
     name = "ranking_snapshots",
-    uniqueConstraints = @UniqueConstraint(
-        name = "uk_ranking_style_period_date",
-        columnNames = {"hair_style_id", "period", "snapshot_date"}
-    )
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uk_ranking_style_period_date",
+            columnNames = {"hair_style_id", "period", "snapshot_date"}
+        ),
+        @UniqueConstraint(
+            name = "uk_ranking_period_date_rank",
+            columnNames = {"period", "snapshot_date", "rank_number"}
+        )
+    }
 )
 public class RankingSnapshot {
 
@@ -57,6 +63,9 @@ public class RankingSnapshot {
     @Column(name = "positive_ratio", nullable = false, precision = 5, scale = 4)
     private BigDecimal positiveRatio;
 
+    @Column(name = "scoring_version", nullable = false, length = 40)
+    private String scoringVersion;
+
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
@@ -71,7 +80,9 @@ public class RankingSnapshot {
         BigDecimal score,
         int rankChange,
         int mentionCount,
-        BigDecimal positiveRatio
+        BigDecimal positiveRatio,
+        String scoringVersion,
+        OffsetDateTime createdAt
     ) {
         this.hairStyle = hairStyle;
         this.period = period;
@@ -81,7 +92,8 @@ public class RankingSnapshot {
         this.rankChange = rankChange;
         this.mentionCount = mentionCount;
         this.positiveRatio = positiveRatio;
-        this.createdAt = OffsetDateTime.now();
+        this.scoringVersion = scoringVersion;
+        this.createdAt = createdAt;
     }
 
     public HairStyle getHairStyle() {
@@ -114,6 +126,14 @@ public class RankingSnapshot {
 
     public BigDecimal getPositiveRatio() {
         return positiveRatio;
+    }
+
+    public String getScoringVersion() {
+        return scoringVersion;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
     }
 }
 

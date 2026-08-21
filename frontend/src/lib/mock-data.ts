@@ -88,6 +88,8 @@ export function createDemoResponse(period: RankingPeriod): RankingResponse {
   return {
     period,
     snapshotDate: new Date().toISOString().slice(0, 10),
+    scoringVersion: "FRONTEND_DEMO_V1",
+    generatedAt: new Date().toISOString(),
     isDemo: true,
     rankings: demoRankings.map((item) => ({
       ...item,

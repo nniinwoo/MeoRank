@@ -7,6 +7,7 @@ import com.meorang.api.style.domain.HairStyle;
 import com.meorang.api.style.repository.HairStyleRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -89,6 +90,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         int[] mentions = {1284, 1132, 948, 731, 654};
         String[] ratios = {"0.8700", "0.9100", "0.8400", "0.7900", "0.8200"};
 
+        OffsetDateTime generatedAt = OffsetDateTime.now(SEOUL);
         List<RankingSnapshot> results = new ArrayList<>();
         for (int index = 0; index < styles.size(); index++) {
             results.add(new RankingSnapshot(
@@ -99,7 +101,9 @@ public class DemoDataInitializer implements ApplicationRunner {
                 new BigDecimal(scores.get(index)),
                 changes[index],
                 mentions[index],
-                new BigDecimal(ratios[index])
+                new BigDecimal(ratios[index]),
+                "DEMO_SEED_V1",
+                generatedAt
             ));
         }
         return results;

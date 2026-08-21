@@ -35,17 +35,17 @@ export function Hero() {
         <div className="orbit orbit-two" />
         <div className="hero-card hero-card-back">
           <span>NEW</span>
-          <div className="mini-hair">
+          <div className="mascot-frame">
             <Image
-              className="mini-hair-photo"
-              src="/images/hairstyles/hush-cut.png"
-              alt="허쉬컷 헤어스타일 예시"
+              className="mascot-photo"
+              src="/images/brand/meorangi-mascot.png"
+              alt="팔과 다리로 인사하는 머랭쿠키 마스코트 머랭이"
               fill
-              sizes="118px"
+              sizes="130px"
             />
           </div>
-          <strong>허쉬컷</strong>
-          <small>+8</small>
+          <strong>머랭이</strong>
+          <small>HELLO!</small>
         </div>
         <div className="hero-card hero-card-main">
           <div className="card-badge">AI 이미지 · 이번 주 급상승</div>

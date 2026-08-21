@@ -41,8 +41,52 @@ Avoid: plastic skin, extreme retouching, fantasy hair, busy background, cropped-
 - 콤마헤어: 한국인 성인 남성, 짧고 단정한 옆머리, 이마가 일부 보이는 쉼표 모양 앞머리
 - 허쉬컷: 한국인 성인 여성, 미디엄 길이, 가볍게 분리된 층과 깃털 같은 질감의 끝선
 
+## 머랭쿠키 평점과 마스코트
+
+| 파일 | 용도 |
+| --- | --- |
+| `meringue-rating-cookie.png` | 별점을 대체하는 작은 머랭쿠키 |
+| `meorangi-mascot.png` | 팔과 다리가 있는 머랭이 마스코트 |
+
+저장 위치: `frontend/public/images/brand/`
+
+### 평점 환산
+
+```text
+쿠키 개수 = round(clamp(트렌드 점수, 0, 100) / 10) / 2
+```
+
+- 트렌드 점수 92.8 → 머랭쿠키 4.5개
+- 트렌드 점수 81.7 → 머랭쿠키 4개
+- 항상 0~5개 범위를 유지하며 0.5개 단위로 표시합니다.
+- 반쪽 쿠키는 별도 이미지를 만들지 않고 동일 쿠키의 왼쪽 절반을 채워 표현합니다.
+
+### 평점 쿠키 프롬프트
+
+```text
+Use case: stylized-concept
+Asset type: tiny UI rating icon for the Korean hairstyle ranking website "머랭"
+Primary request: one original cute meringue cookie icon that replaces a star in a 0-to-5 rating control.
+Subject: one warm-ivory three-tier piped meringue with toasted peach edges, tiny dark-plum eyes and smile, and coral cheeks; no arms or legs.
+Style/medium: polished kawaii 2D digital sticker, readable at 16–24 pixels.
+Color palette: warm ivory #FFF8E8, muted coral #EF7A62, deep plum #3B2945.
+Constraints: genuine transparent background; exactly one cookie; no text, logo, watermark, frame, or extra objects.
+```
+
+### 머랭이 마스코트 프롬프트
+
+```text
+Use case: stylized-concept
+Asset type: transparent website mascot cutout
+Input images: the rating cookie is the exact identity reference.
+Primary request: preserve the cookie body, face, color, texture, and swirl silhouette; add simple deep-plum stick-figure arms and legs.
+Pose: one arm waves hello, feet slightly apart, all limbs visible.
+Style/medium: the same kawaii cookie with intentionally simple doodle limbs and small coral shoes.
+Constraints: genuine transparent background; one character; no text, logo, watermark, props, extra limbs, or redesign.
+```
+
 ## 생성 기록
 
 - 생성 방식: Codex 내장 이미지 생성 도구
 - 생성일: 2026-08-21
-- 원본 입력 이미지: 없음
+- 원본 입력 이미지: 헤어 사진과 평점 쿠키는 없음, 머랭이 마스코트는 평점 쿠키를 디자인 기준으로 사용

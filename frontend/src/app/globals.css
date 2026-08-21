@@ -113,8 +113,8 @@ main { overflow: hidden; }
 .hero-card-back > span { justify-self: end; color: var(--coral); font: 800 10px var(--font-outfit); }
 .hero-card-back strong { font-size: 14px; }
 .hero-card-back small { position: absolute; right: 12px; bottom: 12px; color: var(--coral); font-weight: 800; }
-.mini-hair { width: 118px; height: 135px; position: relative; overflow: hidden; border-radius: 55px 55px 40px 40px; background: #f1c2b0; }
-.mini-hair-photo { object-fit: cover; object-position: center 25%; }
+.mascot-frame { width: 130px; height: 145px; position: relative; margin-top: -3px; }
+.mascot-photo { object-fit: contain; filter: drop-shadow(0 9px 12px rgba(59,41,69,.14)); }
 .float-pill { position: absolute; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 10px 13px; border-radius: 12px; background: rgba(255,253,248,.91); backdrop-filter: blur(8px); box-shadow: 0 12px 26px rgba(59,42,70,.12); }
 .float-pill b { color: var(--plum); font: 800 15px var(--font-outfit); }
 .float-pill span { color: #756e78; font-size: 9px; }
@@ -160,6 +160,14 @@ main { overflow: hidden; }
 .ranking-metrics > div:first-child { display: flex; align-items: baseline; justify-content: space-between; }
 .ranking-metrics span { color: #8b8490; font-size: 9px; }
 .ranking-metrics strong { font: 800 20px var(--font-outfit); }
+.cookie-rating { display: flex; align-items: center; gap: 5px; margin-top: 3px; }
+.cookie-rating-name { color: var(--plum) !important; font-weight: 800; white-space: nowrap; }
+.cookie-rating-icons { display: flex; align-items: center; gap: 1px; }
+.cookie-rating-icon { width: 17px; height: 17px; position: relative; flex: 0 0 17px; }
+.cookie-rating-icon::before { content: ""; position: absolute; inset: 0; background: url("/images/brand/meringue-rating-cookie.png") center / contain no-repeat; opacity: .22; filter: grayscale(.35); }
+.cookie-rating-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; opacity: 1; filter: none; }
+.cookie-rating-fill::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 17px; height: 17px; background: url("/images/brand/meringue-rating-cookie.png") center / contain no-repeat; }
+.cookie-rating-value { margin-left: auto; color: var(--coral) !important; font: 800 9px var(--font-outfit); white-space: nowrap; }
 .meter { height: 4px; margin: 8px 0 8px; overflow: hidden; border-radius: 999px; background: #e5dfd8; }
 .meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--plum), var(--coral)); }
 .ranking-metrics small { display: block; color: #8d8790; text-align: right; font-size: 9px; }
@@ -229,7 +237,11 @@ main { overflow: hidden; }
   .hero-visual { min-height: 390px; transform: scale(.78); margin: -45px -75px -75px; }.float-pill-left { left: 8px; }.hero-card-back,.float-pill-right { display: none; }
   .section { width: calc(100% - 28px); padding: 78px 0; }.section-heading { align-items: start; flex-direction: column; gap: 13px; }.section-heading > p { margin: 0; }.section-heading h2 { font-size: 34px; letter-spacing: -2.3px; }
   .period-tabs { width: 100%; }.period-tabs button span { display: none; }
-  .ranking-row { min-height: 126px; grid-template-columns: 43px 76px 1fr; gap: 11px; padding: 11px; }.rank-number strong { font-size: 22px; }.hair-visual { height: 93px; }.hair-face { left: 22px; }.hair-shape { left: 12px; }.ranking-summary p,.ranking-summary .tags,.ranking-metrics,.round-link { display: none; }.ranking-summary h3 { font-size: 18px; }.ranking-summary::after { content: "트렌드 점수  ·  상세보기 ↗"; display: block; color: #8b8490; font-size: 9px; margin-top: 7px; }
+  .ranking-row { min-height: 126px; grid-template-columns: 43px 76px 1fr; gap: 11px; padding: 11px; }.rank-number strong { font-size: 22px; }.hair-visual { height: 93px; }.hair-face { left: 22px; }.hair-shape { left: 12px; }.ranking-summary p,.ranking-summary .tags,.round-link { display: none; }.ranking-summary h3 { font-size: 18px; }.ranking-summary::after { content: "상세보기 ↗"; display: block; color: #8b8490; font-size: 9px; margin-top: 5px; }
+  .ranking-metrics { display: block; grid-column: 3 / 4; grid-row: 2; margin-top: -36px; }
+  .ranking-metrics > div:first-child,.ranking-metrics .meter,.ranking-metrics small { display: none; }
+  .cookie-rating { margin: 0; gap: 3px; }.cookie-rating-name { display: none; }.cookie-rating-value { margin-left: 2px; }
+  .cookie-rating-icon,.cookie-rating-icon::before,.cookie-rating-fill::before { width: 15px; height: 15px; }.cookie-rating-icon { flex-basis: 15px; }
   .ranking-footnote { align-items: start; flex-wrap: wrap; }.ranking-footnote a { width: 100%; margin: 3px 0 0 14px; }
   .filter-chips { overflow-x: auto; padding-bottom: 6px; }.filter-chips button { flex: 0 0 auto; }
   .catalog-grid { grid-template-columns: 1fr 1fr; gap: 9px; }.catalog-art { height: 190px; }.catalog-hair { transform: scale(.78); transform-origin: top center; }.catalog-hair-4 { transform: scale(.78) rotate(-4deg); }.catalog-face { transform: scale(.78); transform-origin: top center; }.catalog-copy { padding: 13px; }

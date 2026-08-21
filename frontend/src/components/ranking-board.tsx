@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { CookieRating } from "@/components/cookie-rating";
 import { useEffect, useMemo, useState } from "react";
 import { fetchRankings } from "@/lib/api";
 import { createDemoResponse } from "@/lib/mock-data";
@@ -54,6 +55,7 @@ function RankingRow({ item }: { item: HairRanking }) {
       </div>
       <div className="ranking-metrics">
         <div><span>트렌드 점수</span><strong>{item.score.toFixed(1)}</strong></div>
+        <CookieRating score={item.score} />
         <div className="meter"><i style={{ width: `${item.score}%` }} /></div>
         <small>긍정 {Math.round(item.positiveRatio * 100)}% · 언급 {item.mentionCount.toLocaleString()}건</small>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { TrendCookieScale } from "@/components/cookie-rating";
 import { useEffect, useMemo, useState } from "react";
 import { fetchRankings } from "@/lib/api";
@@ -59,7 +60,7 @@ function RankingRow({ item }: { item: HairRanking }) {
         <div className="meter"><i style={{ width: `${item.score}%` }} /></div>
         <small>저장 지표 · 긍정 {Math.round(item.positiveRatio * 100)}% · 언급 {item.mentionCount.toLocaleString()}건</small>
       </div>
-      <button className="round-link" aria-label={`${item.name} 자세히 보기`}>↗</button>
+      <Link className="round-link" href={`/styles/${encodeURIComponent(item.slug)}`} aria-label={`${item.name} 자세히 보기`}>↗</Link>
     </article>
   );
 }

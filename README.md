@@ -10,12 +10,14 @@
 
 - 반응형 랜딩 페이지와 일간·주간·월간 랭킹 전환
 - Spring Boot 랭킹 API 호출 및 4초 타임아웃·오류 시 프런트엔드 데모 데이터 대체
-- 스타일 이름·태그 검색과 펌·커트 카테고리, 숏·미디엄·롱 길이 필터의 조합
-- 스타일 API 로딩, 오류, 검색 결과 없음과 재시도 상태
-- 생성형 AI 헤어스타일 이미지와 AI 이미지 표시
+- 스타일 이름·태그 검색과 펌·커트·스타일링 카테고리, 숏·미디엄·롱 길이 필터의 조합
+- 스타일 목록 API의 로딩, 오류, 검색 결과 없음과 재시도 상태
+- `/styles/[slug]` 상세 페이지의 AI 이미지, 설명, 카테고리, 길이, 손질 난이도, 태그 표시
+- 상세 API 로딩·오류·404 상태와 뒤로 가기·스타일 목록 이동
+- 생성형 AI 헤어스타일 이미지, AI 이미지 표시와 참고용 안내
 - 트렌드 점수를 0~5개, 0.5 단위로 환산한 머랭쿠키 표시와 머랭이 마스코트
 
-스타일 화면은 `GET /api/styles`를 호출합니다. 스타일 데이터는 백엔드에서 조회하지만 이미지는 응답에 포함되지 않으며, 프런트엔드가 slug를 이미지 파일 경로에 매핑합니다.
+스타일 목록은 `GET /api/styles`, 상세 페이지는 `GET /api/styles/{slug}`를 호출합니다. 스타일 데이터는 백엔드에서 조회하지만 이미지는 응답에 포함되지 않으며, 두 화면 모두 프런트엔드가 slug를 이미지 파일 경로에 매핑합니다.
 
 ### 백엔드와 데이터
 
@@ -58,8 +60,8 @@ Gradle은 저장소의 Wrapper를 사용하므로 별도로 설치하지 않아�
 hair-rank/
 ├─ frontend/
 │  ├─ src/
-│  │  ├─ app/          # Next.js 페이지, 레이아웃, 전역 스타일
-│  │  ├─ components/   # UI 컴포넌트와 StyleCatalog 상호작용 테스트
+│  │  ├─ app/          # 랜딩과 styles/[slug] 동적 상세 경로, 상태 화면, 전역 스타일
+│  │  ├─ components/   # 목록·랭킹·상세 UI 컴포넌트와 상호작용 테스트
 │  │  └─ lib/          # API 호출, 타입, 데모 데이터, slug 이미지 매핑
 │  ├─ public/          # 생성형 AI 이미지와 정적 이미지
 │  ├─ vitest.config.mts # Vitest와 jsdom 테스트 설정
@@ -89,8 +91,8 @@ hair-rank/
 | 방법 | 경로 | 현재 동작 |
 |---|---|---|
 | GET | `/api/rankings` | 최신 랭킹 조회. `period`는 `daily`, `weekly`, `monthly`이며 생략하면 `daily` |
-| GET | `/api/styles` | 스타일 목록 조회. `query` 이름·태그 검색과 `category=펌|커트`, `lengthType=숏|미디엄|롱` 필터를 선택적으로 조합 |
-| GET | `/api/styles/{slug}` | slug로 스타일 상세 조회 |
+| GET | `/api/styles` | 스타일 목록 조회. `query` 이름·태그 검색과 `category=펌|커트|스타일링`, `lengthType=숏|미디엄|롱` 필터를 선택적으로 조합 |
+| GET | `/api/styles/{slug}` | slug로 스타일 상세 조회. Next.js `/styles/[slug]` 화면이 호출하며 없는 slug는 404 |
 | GET | `/swagger-ui.html` | Swagger UI |
 | GET | `/actuator/health` | 애플리케이션 상태 확인 |
 

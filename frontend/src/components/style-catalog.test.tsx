@@ -47,6 +47,17 @@ const styles: HairStyle[] = [
     tone: "sage",
     tags: ["여신머리", "볼륨"],
   },
+  {
+    id: 4,
+    slug: "comma-hair",
+    name: "콤마헤어",
+    category: "스타일링",
+    lengthType: "숏",
+    description: "앞머리를 쉼표처럼 말아 만든 스타일",
+    maintenanceLevel: "어려움",
+    tone: "blue",
+    tags: ["앞머리", "깔끔함"],
+  },
 ];
 
 const fetchStylesMock = vi.mocked(fetchStyles);
@@ -76,7 +87,7 @@ describe("StyleCatalog", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("조건에 맞는 스타일을 찾고 있어요.");
     expect(await screen.findByText("쉐도우펌")).toBeInTheDocument();
-    expect(screen.getByText("3개의 스타일")).toBeInTheDocument();
+    expect(screen.getByText("4개의 스타일")).toBeInTheDocument();
   });
 
   it("combines a search query with category and length filters", async () => {
@@ -131,6 +142,22 @@ describe("StyleCatalog", () => {
         category: "펌",
       });
     });
+  });
+  it("filters the styling category and links its card to the detail route", async () => {
+    const user = userEvent.setup();
+    render(<StyleCatalog />);
+    await screen.findByText("쉐도우펌");
+
+    const categoryGroup = screen.getByRole("group", { name: "시술 카테고리" });
+    await user.click(within(categoryGroup).getByRole("button", { name: "스타일링" }));
+
+    await waitFor(() => {
+      expect(fetchStylesMock).toHaveBeenLastCalledWith({ category: "스타일링" });
+    });
+
+    const detailLink = await screen.findByRole("link", { name: "콤마헤어 상세 보기" });
+    expect(detailLink).toHaveAttribute("href", "/styles/comma-hair");
+    expect(screen.queryByText("쉐도우펌")).not.toBeInTheDocument();
   });
 
   it("shows an empty result state", async () => {

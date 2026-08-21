@@ -56,6 +56,18 @@ class HairStyleControllerIntegrationTest {
     }
 
     @Test
+    void returnsStyleDetailBySlug() throws Exception {
+        mockMvc.perform(get("/api/styles/shadow-perm"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.slug").value("shadow-perm"))
+            .andExpect(jsonPath("$.name").value("쉐도우펌"))
+            .andExpect(jsonPath("$.category").value("펌"))
+            .andExpect(jsonPath("$.lengthType").value("숏"))
+            .andExpect(jsonPath("$.maintenanceLevel").value("보통"))
+            .andExpect(jsonPath("$.tags", hasSize(2)));
+    }
+
+    @Test
     void returnsNotFoundForUnknownSlug() throws Exception {
         mockMvc.perform(get("/api/styles/not-a-style"))
             .andExpect(status().isNotFound())

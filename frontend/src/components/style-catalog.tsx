@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { fetchStyles } from "@/lib/api";
@@ -11,6 +12,7 @@ const categories = [
   { value: "", label: "전체" },
   { value: "펌", label: "펌" },
   { value: "커트", label: "커트" },
+  { value: "스타일링", label: "스타일링" },
 ];
 
 const lengths = [
@@ -184,22 +186,28 @@ export function StyleCatalog() {
         <div className="catalog-grid">
           {styles.map((item, index) => (
             <article className={`catalog-card catalog-${item.tone}`} key={item.slug}>
-              <div className="catalog-art">
-                <Image
-                  className="catalog-photo"
-                  src={getStyleImage(item.slug)}
-                  alt={`${item.name} 헤어스타일 예시`}
-                  fill
-                  sizes="(max-width: 700px) 50vw, (max-width: 1000px) 50vw, 25vw"
-                />
-                <span className="catalog-number">{String(index + 1).padStart(2, "0")}</span>
-                <span className="ai-image-badge">AI 생성 이미지</span>
-              </div>
-              <div className="catalog-copy">
-                <span>{item.category} · {item.lengthType}</span>
-                <h3>{item.name}</h3>
-                <p>{item.tags.join(" · ")}</p>
-              </div>
+              <Link
+                className="catalog-card-link"
+                href={`/styles/${encodeURIComponent(item.slug)}`}
+                aria-label={`${item.name} 상세 보기`}
+              >
+                <div className="catalog-art">
+                  <Image
+                    className="catalog-photo"
+                    src={getStyleImage(item.slug)}
+                    alt={`${item.name} 헤어스타일 예시`}
+                    fill
+                    sizes="(max-width: 700px) 50vw, (max-width: 1000px) 50vw, 25vw"
+                  />
+                  <span className="catalog-number">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="ai-image-badge">AI 생성 이미지</span>
+                </div>
+                <div className="catalog-copy">
+                  <span>{item.category} · {item.lengthType}</span>
+                  <h3>{item.name}</h3>
+                  <p>{item.tags.join(" · ")}</p>
+                </div>
+              </Link>
             </article>
           ))}
         </div>

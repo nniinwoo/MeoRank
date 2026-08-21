@@ -8,6 +8,16 @@ import type {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
 
+export class ApiResponseError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiResponseError";
+  }
+}
+
 export async function fetchRankings(period: RankingPeriod): Promise<RankingResponse> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/rankings?period=${period}`, {
@@ -42,8 +52,24 @@ export async function fetchStyles(filters: StyleFilters = {}): Promise<HairStyle
   );
 
   if (!response.ok) {
-    throw new Error(`Style API returned ${response.status}`);
+    throw new ApiResponseError(`Style API returned ${response.status}`, response.status);
   }
 
   return (await response.json()) as HairStyle[];
+}
+
+export async function fetchStyleBySlug(slug: string): Promise<HairStyle> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/styles/${encodeURIComponent(slug)}`,
+    {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    },
+  );
+
+  if (!response.ok) {
+    throw new ApiResponseError(`Style detail API returned ${response.status}`, response.status);
+  }
+
+  return (await response.json()) as HairStyle;
 }

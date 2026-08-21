@@ -1,5 +1,6 @@
 package com.meorang.api.collection.naver;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -11,7 +12,9 @@ public record NaverBlogProperties(
     boolean collectOnStartup,
     int display,
     int maxPagesPerStyle,
-    String runKey
+    String runKey,
+    Duration connectTimeout,
+    Duration readTimeout
 ) {
 
     private static final int MAX_DISPLAY = 100;
@@ -35,6 +38,20 @@ public record NaverBlogProperties(
         if (maxPagesPerStyle < 1 || maxPagesPerStyle > MAX_PAGES) {
             throw new NaverBlogApiException(
                 "스타일별 최대 수집 페이지는 1에서 10 사이여야 합니다."
+            );
+        }
+        validateHttpTimeouts();
+    }
+
+    void validateHttpTimeouts() {
+        validatePositiveTimeout(connectTimeout, "연결");
+        validatePositiveTimeout(readTimeout, "응답");
+    }
+
+    private void validatePositiveTimeout(Duration timeout, String label) {
+        if (timeout == null || timeout.isZero() || timeout.isNegative()) {
+            throw new NaverBlogApiException(
+                "네이버 API " + label + " 제한 시간은 0초보다 커야 합니다."
             );
         }
     }

@@ -8,6 +8,7 @@ import com.meorang.api.collection.collector.CollectedObservation;
 import com.meorang.api.collection.collector.CollectionRequest;
 import com.meorang.api.style.domain.HairStyle;
 import com.meorang.api.style.repository.HairStyleRepository;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -87,7 +88,9 @@ class NaverBlogObservationDeduplicationTest {
             false,
             100,
             1,
-            ""
+            "",
+            Duration.ofSeconds(3),
+            Duration.ofSeconds(10)
         );
     }
 }

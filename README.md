@@ -16,7 +16,7 @@
 - 상세 API 로딩·오류·404 상태와 뒤로 가기·스타일 목록 이동
 - 생성형 AI 헤어스타일 이미지, AI 이미지 표시와 참고용 안내
 - 트렌드 점수를 0~5개, 0.5 단위로 환산한 머랭쿠키 표시와 머랭이 마스코트
-- `/collections`에서 최근 네이버 수집 실행 수치와 저장된 제목·요약·원문 링크를 확인하는 로컬 개발용 화면
+- 전역 메뉴에는 노출하지 않고 `/collections`로 직접 접근해 최근 네이버 수집 실행 수치와 저장된 제목·요약·원문 링크를 확인하는 로컬 개발용 화면
 
 스타일 목록은 `GET /api/styles`, 상세 페이지는 `GET /api/styles/{slug}`를 호출합니다. 스타일 데이터는 백엔드에서 조회하지만 이미지는 응답에 포함되지 않으며, 두 화면 모두 프런트엔드가 slug를 이미지 파일 경로에 매핑합니다.
 
@@ -92,6 +92,7 @@ hair-rank/
 │  │  ├─ application-prod.yml  # PostgreSQL prod 프로필
 │  │  └─ db/migration/         # V1 핵심·V2 수집 기반·V3 네이버 수집 Flyway 변경
 │  └─ src/test/        # 랭킹·스타일 API와 수집·생성 통합 테스트
+├─ .github/workflows/  # PR과 main push에서 백엔드·프런트엔드를 검증하는 CI
 ├─ docs/               # 아키텍처, ADR, 랭킹 공식과 이미지 제작 기록
 ├─ .env.example        # 전체 환경 변수 참고 목록
 └─ docker-compose.yml  # PostgreSQL 한 개만 실행
@@ -203,6 +204,10 @@ H2는 메모리 DB이므로 백엔드를 재시작하면 이전 관측도 사라
 
 `build`에는 테스트가 포함됩니다. 백엔드 전용 린트 작업은 현재 Gradle에 구성되어 있지 않습니다.
 
+### 자동 검증
+
+GitHub Actions의 `.github/workflows/ci.yml`은 `main` 대상 PR과 `main` push에서 Java 21 백엔드 테스트, Node.js 24·pnpm 11.19.0 프런트엔드 테스트·lint·production build를 실행합니다. 실제 API 키 없이 모의 응답과 로컬 데이터베이스로 검증합니다.
+
 ### 2-1. 네이버 블로그 실제 수집 실행
 
 네이버 API HUB Application에서 **블로그 검색 API**를 선택해 발급한 Client ID와 Client Secret을 사용합니다. 이 프로젝트는 새 API HUB 주소와 헤더를 사용하므로 예전 `openapi.naver.com`용 키와 혼용하지 않습니다.
@@ -236,6 +241,8 @@ $env:NAVER_BLOG_RUN_KEY = "naver-blog:2026-08-21:retry-1"
 
 ```powershell
 $env:NAVER_BLOG_DISPLAY = "100"              # 요청당 1~100개
+$env:NAVER_BLOG_CONNECT_TIMEOUT = "3s"        # API 연결 제한 시간
+$env:NAVER_BLOG_READ_TIMEOUT = "10s"          # API 응답 제한 시간
 $env:NAVER_BLOG_MAX_PAGES_PER_STYLE = "1"    # 스타일당 1~10페이지
 ```
 
@@ -299,6 +306,8 @@ docker compose down
 | `NAVER_BLOG_DISPLAY` | 선택 사용 | 네이버 요청당 결과 수. 1~100, 기본 100 |
 | `NAVER_BLOG_MAX_PAGES_PER_STYLE` | 선택 사용 | 스타일별 최대 페이지 수. 1~10, 기본 1 |
 | `NAVER_BLOG_RUN_KEY` | 재시도 시 선택 사용 | 비어 있으면 `naver-blog:YYYY-MM-DD`. 실패 후 재시도는 새 값 사용 |
+| `NAVER_BLOG_CONNECT_TIMEOUT` | 선택 사용 | 네이버 API 연결 제한 시간. 0초보다 큰 Spring Duration, 기본 `3s` |
+| `NAVER_BLOG_READ_TIMEOUT` | 선택 사용 | 네이버 API 응답 제한 시간. 0초보다 큰 Spring Duration, 기본 `10s` |
 | `NAVER_API_BASE_URL` | 테스트·게이트웨이에서 선택 사용 | 기본 `https://naverapihub.apigw.ntruss.com`; 일반 실행에서는 변경하지 않음 |
 | `OPENAI_API_KEY` | 향후 사용 예정 | 감정 분석 등 AI API 연동용. 현재 코드에서 읽지 않음 |
 | `X_API_BEARER_TOKEN` | 향후 사용 예정 | X 공식 API 연동용. 현재 코드에서 읽지 않음 |

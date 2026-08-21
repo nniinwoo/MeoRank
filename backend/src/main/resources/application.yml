@@ -49,6 +49,8 @@ app:
       display: ${NAVER_BLOG_DISPLAY:100}
       max-pages-per-style: ${NAVER_BLOG_MAX_PAGES_PER_STYLE:1}
       run-key: ${NAVER_BLOG_RUN_KEY:}
+      connect-timeout: ${NAVER_BLOG_CONNECT_TIMEOUT:3s}
+      read-timeout: ${NAVER_BLOG_READ_TIMEOUT:10s}
 
 springdoc:
   swagger-ui:

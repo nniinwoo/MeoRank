@@ -8,6 +8,8 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.time.Duration;
+import org.springframework.boot.http.client.ClientHttpRequestFactorySettings;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -28,9 +30,19 @@ class NaverBlogSearchClientTest {
 
     @BeforeEach
     void setUp() {
-        RestClient.Builder builder = RestClient.builder();
+        RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
         server = MockRestServiceServer.bindTo(builder).build();
-        client = new NaverBlogSearchClient(builder, properties());
+        client = new NaverBlogSearchClient(builder.build(), properties());
+    }
+
+    @Test
+    void appliesConfiguredConnectionAndResponseTimeouts() {
+        ClientHttpRequestFactorySettings settings = NaverBlogSearchClient.timeoutSettings(
+            properties()
+        );
+
+        assertThat(settings.connectTimeout()).isEqualTo(Duration.ofSeconds(3));
+        assertThat(settings.readTimeout()).isEqualTo(Duration.ofSeconds(10));
     }
 
     @Test
@@ -95,7 +107,9 @@ class NaverBlogSearchClientTest {
             false,
             100,
             1,
-            ""
+            "",
+            Duration.ofSeconds(3),
+            Duration.ofSeconds(10)
         );
     }
 }

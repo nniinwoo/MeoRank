@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import CollectionsError from "@/app/collections/error";
 import CollectionsLoading from "@/app/collections/loading";
 import { CollectionDashboard } from "@/components/collection-dashboard";
+import { Header } from "@/components/header";
 import type { CollectionInspectionResponse } from "@/lib/types";
 
 const inspection: CollectionInspectionResponse = {
@@ -38,6 +39,12 @@ const inspection: CollectionInspectionResponse = {
 };
 
 describe("collection inspection screens", () => {
+  it("does not expose the local inspector in the global navigation", () => {
+    render(<Header />);
+
+    expect(screen.queryByRole("link", { name: "수집 현황" })).not.toBeInTheDocument();
+  });
+
   it("shows the latest run and stored observation without implying analysis", () => {
     render(<CollectionDashboard data={inspection} />);
 

@@ -20,7 +20,6 @@ export function Header() {
         <Link href="/#ranking">랭킹</Link>
         <Link href="/#styles">스타일</Link>
         <Link href="/#method">랭킹 기준</Link>
-        <Link href="/collections">수집 현황</Link>
       </nav>
       <Link className="ghost-button" href="/#styles">내 스타일 찾기</Link>
     </header>

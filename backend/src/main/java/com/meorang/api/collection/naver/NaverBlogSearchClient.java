@@ -1,7 +1,11 @@
 package com.meorang.api.collection.naver;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.ClientHttpRequestFactorySettings;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -15,12 +19,40 @@ public class NaverBlogSearchClient {
     private final RestClient restClient;
     private final NaverBlogProperties properties;
 
+    @Autowired
     public NaverBlogSearchClient(
         RestClient.Builder restClientBuilder,
         NaverBlogProperties properties
     ) {
-        this.restClient = restClientBuilder.baseUrl(properties.baseUrl()).build();
+        this(
+            restClientBuilder
+                .baseUrl(properties.baseUrl())
+                .requestFactory(createRequestFactory(properties))
+                .build(),
+            properties
+        );
+    }
+
+    NaverBlogSearchClient(RestClient restClient, NaverBlogProperties properties) {
+        this.restClient = restClient;
         this.properties = properties;
+    }
+
+    static ClientHttpRequestFactorySettings timeoutSettings(
+        NaverBlogProperties properties
+    ) {
+        properties.validateHttpTimeouts();
+        return ClientHttpRequestFactorySettings.defaults()
+            .withConnectTimeout(properties.connectTimeout())
+            .withReadTimeout(properties.readTimeout());
+    }
+
+    private static ClientHttpRequestFactory createRequestFactory(
+        NaverBlogProperties properties
+    ) {
+        return ClientHttpRequestFactoryBuilder.detect().build(
+            timeoutSettings(properties)
+        );
     }
 
     public NaverBlogSearchResponse search(String query, int display, int start) {

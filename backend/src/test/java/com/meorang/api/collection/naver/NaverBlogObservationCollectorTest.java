@@ -12,6 +12,7 @@ import com.meorang.api.collection.domain.ObservationSentiment;
 import com.meorang.api.common.error.BadRequestException;
 import com.meorang.api.style.domain.HairStyle;
 import com.meorang.api.style.repository.HairStyleRepository;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -147,7 +148,9 @@ class NaverBlogObservationCollectorTest {
             false,
             100,
             1,
-            ""
+            "",
+            Duration.ofSeconds(3),
+            Duration.ofSeconds(10)
         );
     }
 }

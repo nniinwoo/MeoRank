@@ -51,6 +51,16 @@ app:
       run-key: ${NAVER_BLOG_RUN_KEY:}
       connect-timeout: ${NAVER_BLOG_CONNECT_TIMEOUT:3s}
       read-timeout: ${NAVER_BLOG_READ_TIMEOUT:10s}
+    naver-keyword-analysis:
+      collect-on-startup: ${NAVER_KEYWORD_ANALYSIS_ON_STARTUP:false}
+      run-key: ${NAVER_KEYWORD_ANALYSIS_RUN_KEY:}
+      max-blog-range-days: ${NAVER_KEYWORD_BLOG_MAX_RANGE_DAYS:31}
+    naver-search-trend:
+      base-url: ${NAVER_API_BASE_URL:https://naverapihub.apigw.ntruss.com}
+      client-id: ${NAVER_CLIENT_ID:}
+      client-secret: ${NAVER_CLIENT_SECRET:}
+      connect-timeout: ${NAVER_SEARCH_TREND_CONNECT_TIMEOUT:3s}
+      read-timeout: ${NAVER_SEARCH_TREND_READ_TIMEOUT:10s}
 
 springdoc:
   swagger-ui:

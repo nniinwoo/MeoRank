@@ -103,7 +103,7 @@ ADR(Architecture Decision Record)은 기술을 선택한 이유와 나중에 다
 - **날짜:** 2026-08-21
 - **상태:** 채택
 - **배경:** 생성 결과가 어떤 규칙으로 언제 어떤 날짜를 집계했는지 추적해야 하지만, 현재는 단일 일간 공식과 작은 데이터 규모라 별도 이력 테이블의 운영 비용이 더 크다.
-- **결정:** ranking_snapshots에 scoring_version을 추가하고 기존 created_at과 snapshot_date를 생성 시각과 집계 대상일로 사용한다. 한 번 생성한 행은 같은 scoringVersion·generatedAt을 공유한다. API도 scoringVersion, generatedAt, snapshotDate를 반환한다. 관측 기반 일간은 DAILY_V1, 백엔드 데모는 DEMO_SEED_V1, 프런트엔드 대체는 FRONTEND_DEMO_V1이다. 같은 날짜의 순위 번호에는 DB 고유 제약을 둔다.
+- **결정:** ranking_snapshots에 scoring_version을 추가하고 기존 created_at과 snapshot_date를 생성 시각과 집계 대상일로 사용한다. 한 번 생성한 행은 같은 scoringVersion·generatedAt을 공유한다. API도 scoringVersion, generatedAt, snapshotDate를 반환한다. 관측 기반 일간은 DAILY_V1, 검색 관심도 기반 일간은 DAILY_V2, 백엔드 데모는 DEMO_SEED_V1, 프런트엔드 대체는 FRONTEND_DEMO_V1이다. 같은 날짜의 순위 번호에는 DB 고유 제약을 둔다.
 - **검토한 대안:** ranking_generations 이력 테이블, 공식 전체를 JSON으로 저장, 코드와 문서에만 버전을 기록.
 - **장점:** 새 관계와 조인 없이 현재 API·DB에서 규칙 버전과 생성 시각을 확인할 수 있다. 기존 날짜가 서울 시간 하루 범위를 의미하므로 별도 시작·종료 컬럼도 필요하지 않다.
 - **단점 및 위험:** 메타데이터가 스타일별 행에 반복되고 재생성하면 이전 생성 시각을 보존하지 않는다. 세부 입력 건수, 코드 커밋과 모델 신뢰도까지는 기록하지 않는다.
@@ -127,13 +127,35 @@ ADR(Architecture Decision Record)은 기술을 선택한 이유와 나중에 다
 - **날짜:** 2026-08-21
 - **상태:** 채택
 - **배경:** 실제 네이버 수집기를 실행한 뒤 어떤 실행과 관측 값이 저장됐는지 코드나 로그만이 아니라 브라우저에서 확인할 방법이 필요하다. 반면 API 키, 내부 중복 식별자와 실패 원문을 일반 응답에 노출하거나 인증 없는 관리자 기능을 운영에 공개하면 안 된다.
-- **결정:** 기본 로컬 프로필은 H2 Console과 `GET /api/collections/naver-blog`를 활성화하고 Next.js `/collections`가 최근 실행과 최신 관측 50건을 표시한다. 개발자는 직접 주소로 접근하며 전역 사용자 메뉴에는 이 경로를 노출하지 않는다. 조회 서비스는 읽기 전용 트랜잭션을 사용하고 요청 `limit`을 1~100으로 제한한다. 응답에서 API 자격 증명, 외부 ID, 내용 지문과 내부 실패 메시지를 제외한다. `prod` 프로필은 수집 확인 API를 기본 비활성화하고 H2 Console은 항상 비활성화한다.
+- **결정:** 기본 로컬 프로필은 H2 Console, `GET /api/collections/naver-blog`와 `GET /api/collections/naver-keywords`를 활성화하고 Next.js `/collections`가 최근 실행, 스타일 관측, 키워드별 블로그 결과와 상대 검색 관심도를 표시한다. 개발자는 직접 주소로 접근하며 전역 사용자 메뉴에는 이 경로를 노출하지 않는다. 조회 서비스는 읽기 전용 트랜잭션을 사용하고 요청 `limit`을 1~100으로 제한한다. 응답에서 API 자격 증명, 외부 ID, 내용 지문과 내부 실패 메시지를 제외한다. `prod` 프로필은 수집 확인 API를 기본 비활성화하고 H2 Console은 항상 비활성화한다.
 - **검토한 대안:** H2 Console만 제공, Swagger UI에서 저장소 엔티티 전체를 조회, 인증 없는 운영 관리자 API 상시 제공, 인증·권한·수정 기능까지 갖춘 관리자 화면을 즉시 구현.
 - **장점:** 초보 개발자도 저장 결과와 원문 링크를 눈으로 확인할 수 있고 수집 이력·중복 수치를 빠르게 진단할 수 있다. 운영 데이터 노출 범위는 명시적 설정으로 분리되고 내부 식별 정보가 DTO 경계를 넘지 않는다.
 - **단점 및 위험:** 메모리 H2는 재시작하면 데이터가 사라진다. 로컬 프로필을 공개 서버에 잘못 배포하거나 prod에서 조회 기능을 명시적으로 켜면 인증 없는 제목·요약이 노출될 수 있다. 이 화면은 검수 승인·삭제·재수집을 수행하는 관리자 도구가 아니다.
 - **재검토 조건:** 실제 운영 데이터 검수자가 생길 때, 사용자 인증과 역할 기반 권한이 도입될 때, 관측 원문 보존 정책이 바뀔 때, 조회·수정 감사 이력 또는 페이지네이션이 필요할 때.
-- **관련 문서 또는 코드:** [아키텍처 문서](ARCHITECTURE.md), [수집 확인 컨트롤러](../backend/src/main/java/com/meorang/api/collection/controller/CollectionInspectionController.java), [수집 확인 서비스](../backend/src/main/java/com/meorang/api/collection/service/CollectionInspectionService.java), [수집 확인 화면](../frontend/src/app/collections/page.tsx), [로컬 설정](../backend/src/main/resources/application.yml), [운영 설정](../backend/src/main/resources/application-prod.yml)
+- **관련 문서 또는 코드:** [아키텍처 문서](ARCHITECTURE.md), [스타일 관측 확인 컨트롤러](../backend/src/main/java/com/meorang/api/collection/controller/CollectionInspectionController.java), [키워드 확인 컨트롤러](../backend/src/main/java/com/meorang/api/collection/controller/KeywordCollectionController.java), [키워드 확인 서비스](../backend/src/main/java/com/meorang/api/collection/service/KeywordCollectionInspectionService.java), [수집 확인 화면](../frontend/src/app/collections/page.tsx), [로컬 설정](../backend/src/main/resources/application.yml), [운영 설정](../backend/src/main/resources/application-prod.yml)
 
+## ADR-012: 작은 키워드 카탈로그로 탐색하고 블로그 원본과 검색 관심도를 분리한다
+
+- **날짜:** 2026-08-22
+- **상태:** 채택
+- **배경:** “머리”, “헤어스타일” 같은 넓은 검색어만 사용하면 어떤 스타일이 주목받는지 구분하기 어렵고, 처음부터 수백 개 키워드를 운영하면 호출량과 검수 비용이 커진다. 블로그 검색 결과 수와 검색어 트렌드 비율은 성격과 기준이 다르므로 하나의 점수처럼 바로 합치면 실제보다 과장될 수 있다.
+- **결정:** 코드가 관리하는 초기 카탈로그를 공통·남성 중심·여성 중심 대상과 발견용·스타일용·가격용 용도로 나눈 39개 그룹으로 시작한다. 띄어쓰기와 대표 동의어는 같은 그룹에 넣고, 구체적인 스타일 후보는 스타일용으로 분류한다. 블로그 검색 결과는 `keyword_blog_results`, 검색어 트렌드는 `search_trend_points`에 따로 저장한다. 검색어 트렌드는 모든 호출 배치에 “헤어스타일·머리스타일” 기준 그룹을 포함하고 후보 4개씩 호출한 뒤 같은 날짜의 기준 비율 대비 값으로 정규화한다. 블로그 결과는 발견·근거 확인용으로 유지해 랭킹에 반영하지 않는다. 검색 관심도는 STYLE 목적이며 `hair_styles`에 연결된 그룹만 DAILY_V2 입력으로 사용한다. 실제 호출은 기본 비활성 서버 시작 옵션으로만 허용하고 화면과 API는 읽기 전용으로 둔다.
+- **검토한 대안:** 처음부터 수백 개 키워드를 등록, 넓은 검색어 하나만 수집, 블로그 결과 수만으로 순위 결정, API가 반환한 배치별 원본 비율을 그대로 비교, 검수 없이 기존 랭킹 공식에 즉시 합산, 인증 없는 수동 실행 API 제공.
+- **장점:** 작은 범위에서 실제 결과 품질을 눈으로 확인하며 키워드를 늘릴 수 있다. 대상·용도 필터로 탐색어와 구체적인 스타일, 가격 자료를 구분하고 같은 기준 그룹을 사용해 여러 API 호출 배치의 상대 관심도를 비교할 수 있다. 원본과 랭킹의 경계가 명확해 잘못된 데이터가 사용자 랭킹으로 바로 노출되지 않는다.
+- **단점 및 위험:** 키워드 목록은 수동 편집이라 운영자의 관점과 성별 중심 분류 편향이 들어갈 수 있다. 별칭 수만큼 블로그 호출량이 증가하고 검색 결과는 제목·요약뿐이다. 검색어 트렌드 값은 실제 검색 횟수가 아니며 기준 그룹 비율이 0인 날짜는 정규화할 수 없다. 가격용 글만으로 평균 가격을 계산할 수 없다.
+- **재검토 조건:** 저장 결과에서 유효한 새 스타일 후보가 반복 발견될 때, API 호출량이나 비용이 한도에 가까워질 때, 기준 그룹이 0이거나 불안정해 비교 품질이 떨어질 때, 키워드 승인·중지용 관리자 기능이 필요할 때, 또는 검증된 데이터를 실제 랭킹 공식에 반영할 때.
+- **관련 문서 또는 코드:** [랭킹 산정 규칙](RANKING_MODEL.md), [아키텍처 문서](ARCHITECTURE.md), [V4 마이그레이션](../backend/src/main/resources/db/migration/V4__add_keyword_trend_analysis.sql), [키워드 카탈로그](../backend/src/main/java/com/meorang/api/collection/keyword/KeywordCatalogInitializer.java), [키워드 블로그 수집기](../backend/src/main/java/com/meorang/api/collection/naver/NaverKeywordBlogCollector.java), [검색어 트렌드 수집기](../backend/src/main/java/com/meorang/api/collection/naver/NaverSearchTrendCollector.java), [키워드 확인 화면](../frontend/src/components/keyword-inspection-panel.tsx)
+## ADR-013: 첫 실제 일간 랭킹은 검색 관심도만으로 생성한다
+
+- **날짜:** 2026-08-22
+- **상태:** 채택
+- **배경:** 실제 수집에서 86개 블로그 검색어가 3,814건을 가져왔고 URL 기준 769건을 중복 처리했지만, 서로 다른 URL의 동일 홍보 문구와 `투 블럭` 장난감 같은 비관련 결과가 남았다. 검증 전 블로그 행 수를 점수에 넣으면 게시 빈도와 광고량을 유행으로 오해할 수 있다. 반면 검색어 트렌드는 등록된 그룹의 상대 관심도와 시간 변화를 일관된 형식으로 제공한다.
+- **결정:** 첫 실제 일간 산정 버전을 `DAILY_V2`로 정하고 STYLE 목적이며 `hair_styles`에 연결된 그룹만 계산한다. 이번 달 기준일까지의 정규화 관심도를 최대 80점으로 상대 환산하고 전월 같은 기간 대비 증감률을 -20~+20점으로 보정한 뒤 0~100으로 제한한다. 블로그 행 수와 감정은 점수에서 제외한다. 검색어 트렌드 수집 완료 후 같은 서버 시작 흐름에서 DAILY_V2를 생성하고 일간 데모 시드를 제거한다. V5는 스냅샷에 관심도·증감률을, 블로그 결과에 내용 지문을 추가한다. 동일 URL 외에 그룹 내 동일 내용도 건너뛴다. 투블럭은 단독 검색어를 제거하고 장난감 표식 거부와 머리 문맥 필수 규칙을 함께 적용한다.
+- **검토한 대안:** 블로그 행 수만으로 순위 생성, 검색 관심도와 블로그 건수를 즉시 혼합, AI로 모든 글을 분류한 뒤 시작, 검색 관심도 최신 하루 값만 사용, 기존 데모를 실제 랭킹보다 최신 날짜로 유지.
+- **장점:** 현재 데이터 품질로 설명 가능한 실제 신호만 사용하고 광고성 게시물 편향을 랭킹에서 차단한다. 점수 구성과 입력 기간을 재현할 수 있으며 API와 화면에서 관심도·증감률을 직접 제시할 수 있다. 같은 날짜 재생성과 이전 DAILY_V2 대비 순위 변화도 안정적으로 처리한다.
+- **단점 및 위험:** 검색 관심도는 실제 검색 횟수가 아니며 카탈로그에 없는 새 스타일을 발견하지 못한다. 기준 그룹이 0인 날짜는 정규화할 수 없고, 현재는 스타일 DB에 연결된 5개만 랭킹 대상이다. 서버 시작 옵션이므로 자동 일정이 아니며 주간·월간은 계속 데모다. 정확히 같은 내용만 지문으로 제거하므로 문구를 조금 바꾼 스팸은 남는다. 투블럭 문맥 규칙은 단순 표식 기반이라 새로운 장난감 표현을 놓치거나 드문 실제 헤어 글을 제외할 수 있다.
+- **재검토 조건:** 유사 문구·작성자 스팸 제거의 정밀도와 재현율이 검증될 때, 블로그 고유 관련 글 증가율을 보조 점수로 사용할 근거가 생길 때, 스타일 후보 승인 흐름이 만들어질 때, 또는 실제 사용자 행동 데이터가 쌓일 때.
+- **관련 문서 또는 코드:** [랭킹 산정 규칙](RANKING_MODEL.md), [V5 마이그레이션](../backend/src/main/resources/db/migration/V5__add_trend_ranking_metadata_and_blog_fingerprint.sql), [검색 관심도 랭킹 생성기](../backend/src/main/java/com/meorang/api/ranking/service/SearchTrendRankingGenerationService.java), [키워드 카탈로그](../backend/src/main/java/com/meorang/api/collection/keyword/KeywordCatalogInitializer.java), [블로그 저장 서비스](../backend/src/main/java/com/meorang/api/collection/keyword/blog/KeywordBlogPersistenceService.java), [랭킹 화면](../frontend/src/components/ranking-board.tsx)
 ## V2 최초 커밋 전 정리 근거
 
 안정화 당시 Git 마이그레이션 이력에는 V1만 있었고 V2는 미추적 파일이었습니다. Git 원격·배포 설정이 없고 로컬 Docker·영속 PostgreSQL도 확인되지 않아 V2 안에서 수집 제약, scoring_version과 순위 번호 고유 제약을 함께 정리했습니다. 그 뒤 V2가 첫 기능 커밋에 포함됐으므로 더 이상 수정하지 않으며, 네이버 출처와 원문 URL 변경은 V3로 분리했습니다.

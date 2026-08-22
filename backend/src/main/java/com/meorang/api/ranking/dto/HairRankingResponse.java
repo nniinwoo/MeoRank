@@ -16,13 +16,16 @@ public record HairRankingResponse(
     int rank,
     BigDecimal score,
     int rankChange,
-    int mentionCount,
+    Integer mentionCount,
     BigDecimal positiveRatio,
+    BigDecimal trendInterest,
+    BigDecimal trendGrowthRate,
     String tone,
     List<String> tags
 ) {
     public static HairRankingResponse from(RankingSnapshot snapshot) {
         HairStyle style = snapshot.getHairStyle();
+        boolean trendRanking = "DAILY_V2".equals(snapshot.getScoringVersion());
         return new HairRankingResponse(
             style.getId(),
             style.getSlug(),
@@ -34,8 +37,10 @@ public record HairRankingResponse(
             snapshot.getRank(),
             snapshot.getScore(),
             snapshot.getRankChange(),
-            snapshot.getMentionCount(),
-            snapshot.getPositiveRatio(),
+            trendRanking ? null : snapshot.getMentionCount(),
+            trendRanking ? null : snapshot.getPositiveRatio(),
+            snapshot.getTrendInterest(),
+            snapshot.getTrendGrowthRate(),
             style.getTone(),
             style.getTags()
         );

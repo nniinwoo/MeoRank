@@ -37,14 +37,14 @@ public class NaverBlogDailyCollectionRunner implements ApplicationRunner {
             CollectionResult result = collectionService.collect(LocalDate.now(SEOUL));
             logResult(result);
         } catch (RuntimeException exception) {
-            log.warn("네이버 블로그 일간 수집 실패: {}", safeMessage(exception));
+            log.warn("Naver daily blog collection failed: {}", safeMessage(exception));
         }
     }
 
     private void logResult(CollectionResult result) {
         if (result.status() == CollectionRunStatus.COMPLETED) {
             log.info(
-                "네이버 블로그 일간 수집 완료: runId={}, reused={}, fetched={}, inserted={}",
+                "Naver daily blog collection completed: runId={}, reused={}, fetched={}, inserted={}",
                 result.runId(),
                 result.reused(),
                 result.fetchedCount(),
@@ -53,7 +53,7 @@ public class NaverBlogDailyCollectionRunner implements ApplicationRunner {
             return;
         }
         log.warn(
-            "네이버 블로그 기존 수집 실행 재사용: runId={}, status={}, reused={}",
+            "Naver daily blog collection run reused: runId={}, status={}, reused={}",
             result.runId(),
             result.status(),
             result.reused()
@@ -62,6 +62,10 @@ public class NaverBlogDailyCollectionRunner implements ApplicationRunner {
 
     private String safeMessage(RuntimeException exception) {
         String message = exception.getMessage();
-        return message == null || message.isBlank() ? "원인을 공개할 수 없는 오류" : message;
+        if (message == null || message.isBlank()
+            || message.chars().anyMatch(character -> character < 32 || character > 126)) {
+            return exception.getClass().getSimpleName();
+        }
+        return message;
     }
 }

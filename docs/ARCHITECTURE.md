@@ -103,38 +103,69 @@ GET /api/rankings?period=daily
 
 같은 출처·실행 키는 상태와 관계없이 기존 실행을 재사용합니다. FAILED 실행도 감사 이력을 덮어쓰지 않으며 재시도에는 새 runKey가 필요합니다. 동시 실행은 DB 고유 제약으로 단일 실행을 보장하고, 서로 다른 실행이 같은 관측을 경쟁 저장하면 패배한 트랜잭션을 롤백한 뒤 한 번 재검사해 중복으로 처리합니다. 원래 예외 메시지와 데이터 값은 실패 이력에 저장하지 않습니다.
 
-네이버 블로그 실제 어댑터는 구현됐지만 기본값은 비활성이고, 환경 변수로 허용한 서버 시작 시 한 번만 실행됩니다. 실행용 공개 API와 스케줄러는 없습니다. 외부 호출에는 기본 연결 3초·응답 10초 제한을 적용하고 두 값은 양의 Duration 환경 변수로 조정합니다. 네이버 API가 제공하지 않는 반응 수와 감정은 각각 0과 UNKNOWN으로 저장하며 AI 분석 결과로 표현하지 않습니다. 테스트 수집기의 fixture 값도 실제 수집으로 표현하지 않습니다. 자세한 검증·점수·재실행 규칙은 [랭킹 산정 규칙](RANKING_MODEL.md)에 기록합니다.
+기존 스타일 관측과 키워드 분석은 모두 기본 비활성이며 환경 변수로 허용한 서버 시작 시 한 번 실행됩니다. 인증 없는 수동 실행 API와 스케줄러는 없습니다. 기존 `observations` 기반 `DAILY_V1` 서비스는 유지하지만 키워드 시작 흐름은 검색 관심도 수집 완료 후 `DAILY_V2`를 생성합니다. 블로그 원본은 랭킹에 넣지 않으며 API가 제공하지 않는 반응·감정을 추정하지 않습니다.
+
+### 키워드 탐색과 검색 관심도 수집
+
+```text
+KeywordCatalogInitializer
+        ↓ 39개 그룹: 공통·남성 중심·여성 중심 × 발견용·스타일용·가격용
+search_keyword_groups + search_keywords
+        ├─ NaverKeywordBlogCollector → Blog Search API
+        │      ↓ 그룹+원문 URL+동일 내용 지문 중복 제거
+        │   keyword_blog_results ──→ 발견·근거 확인 전용
+        └─ NaverSearchTrendCollector → Search Trend API
+               ↓ 기준 그룹 1개 + 후보 4개씩 호출
+               ↓ 기준 그룹 대비 비율로 배치 간 정규화
+            search_trend_points
+               ↓ STYLE 목적 + hair_styles 연결 그룹만 선택
+        SearchTrendRankingGenerationService
+               ↓ 이번 달 관심도 80점 + 전월 동기 증감 보정 ±20점
+        ranking_snapshots (DAILY_V2)
+               ↓ 일간 데모 시드 교체
+        GET /api/rankings?period=daily
+```
+
+키워드 블로그는 이번 달 1일부터 완료된 어제까지, 검색 관심도는 이전 달 1일부터 어제까지를 일간 단위로 수집합니다. `매직`처럼 모호한 별칭은 헤어 문맥 검색어로 바꿉니다. 투블럭은 단독 검색어를 제거하고 `남자 투블럭`, `투블럭 헤어`, `투블럭 커트`만 사용하며, 저장 전 장난감 표식을 거부하고 머리 문맥이 있는지 확인합니다. 동일 URL뿐 아니라 NFKC·소문자·공백 정리 후 SHA-256 내용 지문이 같은 글도 그룹 안에서 건너뜁니다. 가격용 결과는 평균 가격이 아니라 검수 자료입니다.
+
+검색 관심도 `ratio`는 실제 검색 횟수가 아니므로 “헤어스타일·머리스타일” 기준 그룹 대비 `normalized_ratio`를 사용합니다. `DAILY_V2`는 현재 스타일 DB에 연결된 5개 STYLE 그룹만 계산하고 블로그 행 수와 감정은 입력에서 제외합니다. 같은 날짜 재생성은 기존 일간 행을 교체하며 이전 `DAILY_V2` 대비 `rankChange`를 계산합니다.
 
 ### 로컬 수집 데이터 확인 흐름
 
 ```text
 Next.js /collections
-        ↓ GET /api/collections/naver-blog?limit=50
-CollectionInspectionController (설정으로 활성화)
-        ↓ 읽기 전용 트랜잭션
-CollectionInspectionService
-        ↓
-collection_runs 최신 1건 + observations 최신 N건 + hair_styles
-        ↓
-최근 실행 수치, 제목·요약, 스타일, 작성일, 원문 링크 표시
+        ├─ GET /api/collections/naver-keywords?limit=50
+        │      ↓ 상단: DAILY_V2 입력인 키워드 사전·블로그 검수 결과·검색 관심도·수집 실행 이력
+        └─ GET /api/collections/naver-blog?limit=50
+               ↓ 하단: 선택형 스타일 observations·실행 이력 (0건이어도 DAILY_V2와 무관)
+읽기 전용 서비스 → 로컬 검수 화면
 
+Next.js 홈 /#ranking
+        ↓ GET /api/rankings?period=daily
+DAILY_V2이면 현재 1위 수집 지표 + slug에 맞춘 AI 참고 이미지 카드 표시
+        ↓ 나머지 순위 행과 검색 관심도·전월 동기 증감률 표시
 브라우저 /h2-console
         ↓ 로컬 H2에 직접 연결
-개발자가 collection_runs·observations SQL 조회
+개발자가 수집·키워드·트렌드 테이블 SQL 조회
 ```
 
-수집 확인 API는 개발 중 실제로 어떤 값이 저장됐는지 확인하기 위한 읽기 전용 경계입니다. 응답에는 API 키, 외부 ID, 내용 지문, 내부 실패 메시지를 포함하지 않으며 화면도 제목·요약을 사용자 리뷰나 전체 본문으로 표현하지 않습니다. `limit`은 1~100으로 제한합니다.
+두 수집 조회 API는 개발 중 실제 저장값을 확인하는 읽기 전용 경계입니다. 응답에는 API 키, 외부 ID, 내용 지문과 내부 실패 메시지를 포함하지 않습니다. 화면도 제목·요약을 사용자 리뷰나 전체 본문으로, 상대 관심도를 실제 검색 횟수로 표현하지 않습니다. `limit`은 1~100입니다.
 
-기본 로컬 프로필에서는 `COLLECTION_INSPECTION_ENABLED=true`와 H2 Console이 활성화됩니다. `/collections`는 직접 주소로 접근하며 전역 사용자 메뉴에는 노출하지 않습니다. `prod` 프로필은 수집 확인 API를 기본 `false`로 덮어쓰고 H2 Console을 비활성화합니다. 운영에서 조회 API를 명시적으로 켜면 별도 인증이 없는 개발용 응답이 공개될 수 있으므로 기본값을 유지합니다.
+기본 로컬 프로필에서는 `COLLECTION_INSPECTION_ENABLED=true`와 H2 Console이 활성화됩니다. `/collections`는 직접 주소로 접근하며 전역 사용자 메뉴에는 노출하지 않습니다. `prod`는 조회 API를 기본 `false`, H2 Console을 비활성화합니다. 인증 없는 수동 실행 API는 제공하지 않습니다.
 
 ### 현재 데이터 모델
 
 ```text
 data_sources (1) ─── (N) collection_runs
-      │                       │
-      └─────── (N) observations (N) ─── (1) hair_styles
-                         │                    │
-                         └ 수집 입력           └── (N) ranking_snapshots
+                            ├── (N) observations (N) ─── (1) hair_styles
+                            ├── (N) keyword_blog_results
+                            └── (N) search_trend_points
+
+search_keyword_groups (1) ─── (N) search_keywords
+          │      │
+          │      ├── (N) keyword_blog_results
+          │      └── (N) search_trend_points
+          └── (0..1) hair_styles ─── (N) ranking_snapshots
 ```
 
 | 테이블 | 역할 | 주요 제약 |
@@ -143,9 +174,13 @@ data_sources (1) ─── (N) collection_runs
 | `data_sources` | 수집 출처의 키, 종류와 활성 상태 | `source_key` 고유 |
 | `collection_runs` | 출처별 수집 구간, 상태, 처리 건수, 종료 시각과 안전한 오류 분류 | `data_source_id + run_key` 고유 |
 | `observations` | 출처에서 관측한 스타일 언급, 선택적 원문 URL, 반응 수와 현재 입력 감정 값 | 출처별 `external_id`, 출처별 `fingerprint` 고유 |
-| `ranking_snapshots` | 스타일별 기간·날짜의 순위, 점수, 산정 버전과 생성 시각 | 스타일·기간·날짜 및 기간·날짜·순위 각각 고유 |
+| `search_keyword_groups` | 비교 개념, 대상, 용도, 선택적 스타일 연결과 기준 그룹 여부 | `group_key` 고유 |
+| `search_keywords` | 그룹에 속한 띄어쓰기·유사 검색어 | 그룹·검색어 고유 |
+| `keyword_blog_results` | 키워드별 제목·요약, 작성일, 원문 URL, 실제 검색어와 내용 지문 | 그룹·외부 ID, 그룹·내용 지문 각각 고유 |
+| `search_trend_points` | 날짜별 원본 비율, 기준 비율과 정규화 비율 | 그룹·날짜·단위·검색자 성별 고유 |
+| `ranking_snapshots` | 스타일별 기간·날짜의 순위, 점수, 검색 관심도·증감률, 산정 버전과 생성 시각 | 스타일·기간·날짜 및 기간·날짜·순위 각각 고유 |
 
-`observations`는 출처, 수집 실행과 헤어스타일을 참조하고, `ranking_snapshots`는 헤어스타일을 참조합니다. 일간 생성은 관측이 없으면 기존 결과를 보존하고, 같은 날짜는 중복 없이 교체합니다. 가장 최근 이전 일간 스냅샷으로 `rankChange`를 계산하며 미래 날짜는 거부합니다. `scoring_version`, `created_at`, `snapshot_date`로 산정 규칙·생성 시각·서울 시간 집계일을 추적하고 API도 `scoringVersion`, `generatedAt`, `snapshotDate`를 반환합니다. Flyway V1은 핵심 테이블, V2는 수집 기반·산정 버전·순위 고유 제약, V3는 네이버 출처와 `observations.source_url`을 구성하며 JPA는 두 프로필에서 `validate`로 확인합니다.
+`observations`는 `DAILY_V1` 입력이고 `keyword_blog_results`는 발견·근거 확인 전용입니다. `search_trend_points` 중 STYLE 목적이며 `hair_styles`에 연결된 그룹만 `DAILY_V2` 입력입니다. Flyway V1은 핵심 테이블, V2는 수집 기반, V3는 네이버 출처, V4는 키워드·검색 관심도, V5는 블로그 내용 지문과 검색 관심도 랭킹 근거 컬럼을 구성합니다. JPA는 H2와 PostgreSQL에서 `validate`로 확인합니다.
 
 현재 `hair_styles`에는 이미지 경로나 바이너리를 저장하지 않습니다. 화면 이미지는 `frontend/src/lib/style-images.ts`가 스타일 slug를 `frontend/public/images/hairstyles`의 파일 경로에 매핑합니다.
 
@@ -157,7 +192,7 @@ data_sources (1) ─── (N) collection_runs
 | 접속 설정 | `application.yml`의 고정 로컬 값 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
 | 데모 시드 | 항상 활성화 | `SEED_DEMO_DATA`, 기본 `false` |
 | H2 Console | `/h2-console` 활성 | 비활성 |
-| 수집 확인 API | 기본 활성 | `COLLECTION_INSPECTION_ENABLED`, 기본 `false` |
+| 읽기 전용 수집·키워드 조회 API | 기본 활성 | `COLLECTION_INSPECTION_ENABLED`, 기본 `false` |
 | 데이터 수명 | 서버 종료 시 소멸 | PostgreSQL 볼륨·서버 정책에 따라 유지 |
 | Flyway/JPA | Flyway 사용, JPA validate | Flyway 사용, JPA validate |
 
@@ -165,11 +200,11 @@ data_sources (1) ─── (N) collection_runs
 
 ### CORS 경계
 
-Spring Boot의 CORS 설정은 `/api/**`에만 적용되므로 활성화된 수집 확인 API도 같은 경계를 사용합니다. 허용 Origin은 `FRONTEND_ORIGIN` 한 개이며 기본값은 `http://localhost:3000`, 허용 메서드는 현재 `GET`입니다. Swagger UI, Actuator와 브라우저가 백엔드에 직접 여는 로컬 H2 Console은 이 API CORS 매핑 대상이 아닙니다.
+Spring Boot의 CORS 설정은 `/api/**`에만 적용되고 허용 Origin은 `FRONTEND_ORIGIN` 한 개, 기본값은 `http://localhost:3000`입니다. 현재 브라우저가 호출하는 기능은 조회뿐이므로 허용 메서드는 `GET`으로 유지합니다. Swagger UI, Actuator와 로컬 H2 Console은 이 API CORS 매핑 대상이 아닙니다.
 
 ### 아직 없는 구성
 
-수집 실행용 공개 API, 자동 스케줄러, 헤어 키워드·동의어 정규화, AI 감정 분석, 주간·월간 관측 기반 생성, 출처 편향·스팸 보정과 “가장 최근 검증된 실제 랭킹” 유지 정책은 현재 코드에 없습니다. 네이버 블로그 관측 수집은 가능하지만 일간 랭킹 생성과 자동으로 이어지지 않으며, YouTube·X 등 다른 공식 API 어댑터도 아직 없습니다.
+인증된 수동 실행 API, 자동 스케줄러, 발견용 글의 새 스타일 자동 추출·승인, 유사 문구 기반 근접 중복·작성자 스팸 보정, AI 감정 분석, 주간·월간 실제 생성과 최근 성공 랭킹 유지 정책은 없습니다. 일간 `DAILY_V2`만 검색 관심도 수집과 연결됐으며 YouTube·X 등 다른 공식 API 어댑터도 없습니다.
 
 ## To-Be: 목표 설계
 

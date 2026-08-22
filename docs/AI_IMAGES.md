@@ -17,8 +17,9 @@
 | `build-perm.png` | 빌드펌 |
 | `comma-hair.png` | 콤마헤어 |
 | `hush-cut.png` | 허쉬컷 |
+| `trends/layered-cut-spotlight-v1.png` | 실제 DAILY_V2 1위가 레이어드컷일 때 표시하는 가로형 트렌드 참고 이미지 |
 
-저장 위치: `frontend/public/images/hairstyles/`
+스타일 카드 이미지는 `frontend/public/images/hairstyles/`, 트렌드 참고 이미지는 `frontend/public/images/trends/`에 저장합니다.
 
 ## 공통 프롬프트
 
@@ -40,6 +41,24 @@ Avoid: plastic skin, extreme retouching, fantasy hair, busy background, cropped-
 - 빌드펌: 한국인 성인 여성, 미디엄 길이, C컬과 S컬이 턱선부터 어깨까지 쌓이는 볼륨
 - 콤마헤어: 한국인 성인 남성, 짧고 단정한 옆머리, 이마가 일부 보이는 쉼표 모양 앞머리
 - 허쉬컷: 한국인 성인 여성, 미디엄 길이, 가볍게 분리된 층과 깃털 같은 질감의 끝선
+
+## 레이어드컷 트렌드 참고 이미지 프롬프트
+
+```text
+Use case: photorealistic-natural
+Asset type: HairRank "머랭" website trend spotlight image
+Primary request: a polished but natural salon editorial photo clearly showcasing a long layered haircut, representing the current top-ranked hairstyle
+Scene/backdrop: warm minimal contemporary hair salon with softly blurred cream and muted plum background
+Subject: one adult East Asian woman, chest-up three-quarter view, long healthy dark brown hair with clearly visible airy face-framing layers and soft movement; natural expression
+Style/medium: photorealistic premium beauty editorial photography with realistic skin and individual hair strands
+Composition/framing: landscape composition, subject centered slightly to the right, hair fully visible with breathing room, suitable for a responsive website card
+Lighting/mood: soft window light, warm refined mood, gentle contrast
+Color palette: cream, warm brown, subtle muted plum accents
+Constraints: no text, no logos, no watermark, no salon brand, no extra people, no hair tools blocking the hairstyle, hairstyle must be clearly recognizable as long layered cut
+Avoid: plastic skin, exaggerated glamour, fantasy hair, heavy retouching, cropped-off hair, distorted hands or facial features
+```
+
+이 이미지는 수집 증거 자체가 아니라 현재 1위 스타일을 설명하는 AI 참고 자료입니다. 홈페이지는 `DAILY_V2` 응답의 1위 slug가 `layered-cut`일 때 이 전용 이미지를 사용하고, 다른 스타일이 1위면 기존 slug 이미지 매핑을 사용합니다.
 
 ## 트렌드 점수 환산 머랭쿠키와 마스코트
 
@@ -88,5 +107,5 @@ Constraints: genuine transparent background; one character; no text, logo, water
 ## 생성 기록
 
 - 생성 방식: Codex 내장 이미지 생성 도구
-- 생성일: 2026-08-21
+- 생성일: 기존 이미지 2026-08-21, 레이어드컷 트렌드 참고 이미지 2026-08-22
 - 원본 입력 이미지: 헤어 사진과 점수 환산 쿠키는 없음, 머랭이 마스코트는 환산 쿠키를 디자인 기준으로 사용

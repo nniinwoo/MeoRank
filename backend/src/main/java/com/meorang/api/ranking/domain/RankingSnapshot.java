@@ -63,6 +63,12 @@ public class RankingSnapshot {
     @Column(name = "positive_ratio", nullable = false, precision = 5, scale = 4)
     private BigDecimal positiveRatio;
 
+    @Column(name = "trend_interest", precision = 14, scale = 5)
+    private BigDecimal trendInterest;
+
+    @Column(name = "trend_growth_rate", precision = 14, scale = 5)
+    private BigDecimal trendGrowthRate;
+
     @Column(name = "scoring_version", nullable = false, length = 40)
     private String scoringVersion;
 
@@ -96,6 +102,35 @@ public class RankingSnapshot {
         this.createdAt = createdAt;
     }
 
+    public RankingSnapshot(
+        HairStyle hairStyle,
+        RankingPeriod period,
+        LocalDate snapshotDate,
+        int rank,
+        BigDecimal score,
+        int rankChange,
+        int mentionCount,
+        BigDecimal positiveRatio,
+        BigDecimal trendInterest,
+        BigDecimal trendGrowthRate,
+        String scoringVersion,
+        OffsetDateTime createdAt
+    ) {
+        this(
+            hairStyle,
+            period,
+            snapshotDate,
+            rank,
+            score,
+            rankChange,
+            mentionCount,
+            positiveRatio,
+            scoringVersion,
+            createdAt
+        );
+        this.trendInterest = trendInterest;
+        this.trendGrowthRate = trendGrowthRate;
+    }
     public HairStyle getHairStyle() {
         return hairStyle;
     }
@@ -126,6 +161,14 @@ public class RankingSnapshot {
 
     public BigDecimal getPositiveRatio() {
         return positiveRatio;
+    }
+
+    public BigDecimal getTrendInterest() {
+        return trendInterest;
+    }
+
+    public BigDecimal getTrendGrowthRate() {
+        return trendGrowthRate;
     }
 
     public String getScoringVersion() {

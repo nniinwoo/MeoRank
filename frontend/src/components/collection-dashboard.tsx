@@ -121,14 +121,15 @@ export function CollectionDashboard({
   data: CollectionInspectionResponse;
 }) {
   return (
-    <section className="collection-section">
+    <section className="collection-section optional-observation-section">
       <div className="collection-hero">
         <div>
-          <span className="section-kicker">LOCAL DATA INSPECTOR</span>
-          <h1>수집된 데이터를<br /><em>눈으로 확인해요.</em></h1>
+          <span className="section-kicker">OPTIONAL STYLE OBSERVATIONS</span>
+          <h1>스타일별 직접 관측은<br /><em>선택 기능이에요.</em></h1>
           <p>
-            네이버 블로그 검색 API에서 받은 제목·요약과 저장 결과를 보여주는
-            개발용 화면입니다. 사용자 리뷰나 AI 감정 분석 결과가 아닙니다.
+            이 영역은 NAVER_BLOG_COLLECT_ON_STARTUP=true로 따로 실행하는
+            기존 스타일별 블로그 수집 결과입니다. 위 키워드·검색 관심도 수집과
+            DAILY_V2 랭킹에는 사용하지 않으므로 0건이어도 현재 랭킹은 정상입니다.
           </p>
           <div className="collection-actions">
             <Link href="/">메인으로 돌아가기</Link>
@@ -142,7 +143,7 @@ export function CollectionDashboard({
           </div>
         </div>
         <div className="collection-total">
-          <span>DB에 저장된 관측 데이터</span>
+          <span>선택형 observations</span>
           <strong>{data.totalObservationCount.toLocaleString("ko-KR")}</strong>
           <small>{data.sourceName}</small>
         </div>
@@ -152,8 +153,8 @@ export function CollectionDashboard({
         <RunSummaryCard run={data.latestRun} />
       ) : (
         <div className="collection-empty">
-          <strong>아직 수집 실행 기록이 없어요.</strong>
-          <p>네이버 수집기를 실행한 뒤 이 페이지를 새로고침해 주세요.</p>
+          <strong>선택형 수집을 실행하지 않았어요.</strong>
+          <p>0건이어도 위 키워드·트렌드 수집과 DAILY_V2 랭킹에는 문제가 없습니다.</p>
         </div>
       )}
 
@@ -161,7 +162,7 @@ export function CollectionDashboard({
         <div className="collection-list-heading">
           <div>
             <span className="section-kicker">RECENT OBSERVATIONS</span>
-            <h2 id="observations-title">최근 저장 데이터</h2>
+            <h2 id="observations-title">선택형 스타일 관측 데이터</h2>
           </div>
           <p>최신순 최대 50건</p>
         </div>
@@ -179,8 +180,8 @@ export function CollectionDashboard({
           </div>
         ) : (
           <div className="collection-empty">
-            <strong>저장된 관측 데이터가 없어요.</strong>
-            <p>수집 실행이 완료되면 제목과 요약이 이곳에 표시됩니다.</p>
+            <strong>선택형 관측 데이터가 없어요.</strong>
+            <p>랭킹에 사용 중인 키워드·트렌드 데이터는 위에서 확인할 수 있습니다.</p>
           </div>
         )}
       </section>

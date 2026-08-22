@@ -49,9 +49,9 @@ describe("collection inspection screens", () => {
     render(<CollectionDashboard data={inspection} />);
 
     expect(
-      screen.getByRole("heading", { name: /수집된 데이터를.*눈으로 확인해요/ }),
+      screen.getByRole("heading", { name: /스타일별 직접 관측은.*선택 기능이에요/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText("DB에 저장된 관측 데이터")).toBeInTheDocument();
+    expect(screen.getByText("선택형 observations")).toBeInTheDocument();
     expect(screen.getAllByText("305")).not.toHaveLength(0);
 
     const run = screen.getByRole("heading", { name: "최근 수집 실행" }).closest("section");
@@ -63,7 +63,7 @@ describe("collection inspection screens", () => {
     expect(screen.getByText("쉐도우펌 검색 결과 제목과 요약")).toBeInTheDocument();
     expect(screen.getByText("감정 미분석")).toBeInTheDocument();
     expect(screen.getByText("반응 수 미제공")).toBeInTheDocument();
-    expect(screen.getByText("사용자 리뷰나 AI 감정 분석 결과가 아닙니다.", {
+    expect(screen.getByText("DAILY_V2 랭킹에는 사용하지 않으므로", {
       exact: false,
     })).toBeInTheDocument();
 
@@ -107,8 +107,8 @@ describe("collection inspection screens", () => {
       />,
     );
 
-    expect(screen.getByText("아직 수집 실행 기록이 없어요.")).toBeInTheDocument();
-    expect(screen.getByText("저장된 관측 데이터가 없어요.")).toBeInTheDocument();
+    expect(screen.getByText("선택형 수집을 실행하지 않았어요.")).toBeInTheDocument();
+    expect(screen.getByText("선택형 관측 데이터가 없어요.")).toBeInTheDocument();
   });
 
   it("shows an accessible loading state", () => {

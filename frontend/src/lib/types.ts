@@ -29,8 +29,10 @@ export type HairRanking = {
   rank: number;
   score: number;
   rankChange: number;
-  mentionCount: number;
-  positiveRatio: number;
+  mentionCount: number | null;
+  positiveRatio: number | null;
+  trendInterest: number | null;
+  trendGrowthRate: number | null;
   tone: string;
   tags: string[];
 };

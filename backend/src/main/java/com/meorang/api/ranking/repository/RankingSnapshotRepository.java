@@ -25,6 +25,23 @@ public interface RankingSnapshotRepository extends JpaRepository<RankingSnapshot
         @Param("beforeDate") LocalDate beforeDate
     );
 
+    @Query("""
+        select max(r.snapshotDate)
+        from RankingSnapshot r
+        where r.period = :period
+          and r.snapshotDate < :beforeDate
+          and r.scoringVersion = :scoringVersion
+        """)
+    Optional<LocalDate> findLatestSnapshotDateBeforeByScoringVersion(
+        @Param("period") RankingPeriod period,
+        @Param("beforeDate") LocalDate beforeDate,
+        @Param("scoringVersion") String scoringVersion
+    );
+
+    List<RankingSnapshot> findByPeriodAndScoringVersion(
+        RankingPeriod period,
+        String scoringVersion
+    );
     @EntityGraph(attributePaths = "hairStyle")
     List<RankingSnapshot> findByPeriodAndSnapshotDateOrderByRankAsc(
         RankingPeriod period,

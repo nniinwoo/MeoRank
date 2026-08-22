@@ -14,7 +14,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next/image", () => ({
-  default: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} />,
+  default: ({ alt, preload }: { alt: string; preload?: boolean }) => (
+    <span role="img" aria-label={alt} data-preload={String(preload)} />
+  ),
 }));
 
 const style: HairStyle = {
@@ -42,7 +44,8 @@ describe("style detail screens", () => {
     expect(screen.getByText(style.description)).toBeInTheDocument();
     expect(screen.getByText("손질 난이도")).toBeInTheDocument();
     expect(screen.getByText("보통")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "쉐도우펌 헤어스타일 AI 예시 이미지" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "쉐도우펌 헤어스타일 AI 예시 이미지" }))
+      .toHaveAttribute("data-preload", "true");
     expect(screen.getByText("생성형 AI로 만든 예시 이미지로", { exact: false })).toBeInTheDocument();
 
     const tags = screen.getByRole("list", { name: "스타일 태그" });

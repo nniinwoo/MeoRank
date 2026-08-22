@@ -74,6 +74,27 @@ describe("collection inspection screens", () => {
     expect(sourceLink).toHaveAttribute("target", "_blank");
   });
 
+  it("encodes the style slug in observation detail links", () => {
+    render(
+      <CollectionDashboard
+        data={{
+          ...inspection,
+          observations: [
+            {
+              ...inspection.observations[0],
+              styleSlug: "쉐도우 펌",
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "쉐도우펌" })).toHaveAttribute(
+      "href",
+      "/styles/%EC%89%90%EB%8F%84%EC%9A%B0%20%ED%8E%8C",
+    );
+  });
+
   it("shows an empty state before the first collection", () => {
     render(
       <CollectionDashboard

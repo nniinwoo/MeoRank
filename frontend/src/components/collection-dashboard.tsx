@@ -82,7 +82,7 @@ function ObservationCard({ observation }: { observation: CollectedObservation })
     <article className="observation-card">
       <header>
         <div>
-          <Link href={`/styles/${observation.styleSlug}`}>
+          <Link href={`/styles/${encodeURIComponent(observation.styleSlug)}`}>
             {observation.styleName}
           </Link>
           <span>{sentimentLabel[observation.sentiment]}</span>

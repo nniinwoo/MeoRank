@@ -19,7 +19,7 @@ export function StyleDetailView({ style }: { style: HairStyle }) {
             src={getStyleImage(style.slug)}
             alt={`${style.name} 헤어스타일 AI 예시 이미지`}
             fill
-            priority
+            preload
             sizes="(max-width: 700px) 100vw, 48vw"
           />
           <span className="detail-image-badge">AI 생성 이미지</span>

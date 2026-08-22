@@ -1,6 +1,10 @@
 spring:
   application:
     name: meorang-api
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
   datasource:
     url: jdbc:h2:mem:meorang;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
     username: sa
@@ -35,6 +39,18 @@ app:
   cors:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:3000}
   seed-demo-data: true
+  collection:
+    inspection-enabled: ${COLLECTION_INSPECTION_ENABLED:true}
+    naver-blog:
+      base-url: ${NAVER_API_BASE_URL:https://naverapihub.apigw.ntruss.com}
+      client-id: ${NAVER_CLIENT_ID:}
+      client-secret: ${NAVER_CLIENT_SECRET:}
+      collect-on-startup: ${NAVER_BLOG_COLLECT_ON_STARTUP:false}
+      display: ${NAVER_BLOG_DISPLAY:100}
+      max-pages-per-style: ${NAVER_BLOG_MAX_PAGES_PER_STYLE:1}
+      run-key: ${NAVER_BLOG_RUN_KEY:}
+      connect-timeout: ${NAVER_BLOG_CONNECT_TIMEOUT:3s}
+      read-timeout: ${NAVER_BLOG_READ_TIMEOUT:10s}
 
 springdoc:
   swagger-ui:

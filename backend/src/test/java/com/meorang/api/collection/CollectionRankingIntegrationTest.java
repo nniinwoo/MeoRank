@@ -269,6 +269,24 @@ class CollectionRankingIntegrationTest {
             "invalid-6", "shadow-perm", start.plusHours(1), "x".repeat(2001), 0,
             ObservationSentiment.NEUTRAL
         ))));
+        cases.add(invalid("blank-source-url", List.of(new CollectedObservation(
+            "invalid-url-blank",
+            "shadow-perm",
+            start.plusHours(1),
+            "내용",
+            0,
+            ObservationSentiment.NEUTRAL,
+            "   "
+        ))));
+        cases.add(invalid("long-source-url", List.of(new CollectedObservation(
+            "invalid-url-long",
+            "shadow-perm",
+            start.plusHours(1),
+            "내용",
+            0,
+            ObservationSentiment.NEUTRAL,
+            "x".repeat(1001)
+        ))));
         cases.add(invalid("negative-engagement", List.of(observation(
             "invalid-7", "shadow-perm", start.plusHours(1), "내용", -1,
             ObservationSentiment.NEUTRAL

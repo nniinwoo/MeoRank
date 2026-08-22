@@ -2,16 +2,21 @@
 
 이 문서는 수집 관측 데이터로 일간 랭킹 스냅샷을 만드는 현재 규칙과 재실행 정책을 기록합니다.
 
-> 외부 API 어댑터, 자동 수집 일정, AI 감정 분석은 연결되어 있지 않습니다. 현재 수집기는 테스트 코드에만 있으며, 감정 값도 테스트 fixture가 직접 제공합니다. 기본 화면의 기존 랭킹은 데모 시드입니다.
+> 네이버 블로그 공식 API 어댑터는 구현됐지만 기본 비활성이며 서버 시작 시 1회 수집만 지원합니다. 자동 일정, 수집 후 랭킹 자동 생성과 AI 감정 분석은 연결되어 있지 않습니다. 기본 화면의 기존 랭킹은 데모 시드입니다.
 
 ## 1. 현재 구현 범위
 
 ```text
+NAVER_BLOG_COLLECT_ON_STARTUP=true
+      ↓ 서버 시작 시 서울 시간 오늘, 스타일별 1회 검색
+NaverBlogDailyCollectionRunner → NaverBlogObservationCollector
+      ↓
+
 등록된 DataSource + sourceKey/runKey + 수집 구간
                  ↓
 CollectionRunLifecycleService (REQUIRES_NEW)
                  ↓ RUNNING 행 독립 커밋
-ObservationCollector (DB 트랜잭션 밖에서 실행)
+ObservationCollector (네이버 실제 구현 또는 테스트 구현, DB 트랜잭션 밖)
                  ↓
 ObservationPersistenceService (관측 저장 트랜잭션)
                  ├─ 전체 성공: observations + COMPLETED 커밋
@@ -27,7 +32,7 @@ ranking_snapshots (DAILY_V1)
 GET /api/rankings?period=daily
 ```
 
-- 수집·랭킹 생성 서비스를 호출하는 공개 API나 자동 스케줄러는 없습니다.
+- 수집·랭킹 생성 서비스를 호출하는 공개 API나 자동 스케줄러는 없습니다. 네이버 수집은 환경 변수로 명시적으로 켠 서버 시작 시 한 번 실행됩니다.
 - 일간 랭킹 생성만 구현했습니다. 주간·월간 기존 API 행은 데모 시드입니다.
 - 실행 시작·실패 기록과 관측 저장은 서로 다른 Spring 빈에 두어 같은 클래스 내부 호출로 트랜잭션 프록시가 무시되는 문제를 피합니다.
 - 프로세스가 강제 종료되어 RUNNING 행이 남는 경우를 자동 복구하는 기능은 아직 없습니다.
@@ -38,7 +43,7 @@ GET /api/rankings?period=daily
 |---|---|---|
 | 데이터 출처 | data_sources | 출처 키, 표시 이름, 종류, 활성 여부 |
 | 수집 실행 | collection_runs | 출처, 실행 키, 구간, 상태, 처리 건수, 시작·종료 시각, 안전한 오류 메시지 |
-| 관측 데이터 | observations | 출처, 외부 ID, 내용 지문, 스타일, 관측 시각, 내용, 반응 수, 입력 감정 |
+| 관측 데이터 | observations | 출처, 외부 ID, 내용 지문, 스타일, 관측 시각, 내용, 선택적 원문 URL, 반응 수, 입력 감정 |
 | 랭킹 결과 | ranking_snapshots | 기준일, 순위, 점수, 순위 변화, 산정 버전, 생성 시각 |
 
 수집 실행 상태는 다음과 같습니다.
@@ -57,12 +62,26 @@ GET /api/rankings?period=daily
 - externalId: 공백 불가, 정리 후 최대 160자
 - hairStyleSlug: 공백 불가, 정리 후 최대 80자
 - contentText: 공백 불가, 최대 2,000자
+- sourceUrl: 선택 값, 값이 있으면 공백 불가, 정리 후 최대 1,000자
 - engagementCount: 0 이상
 - sentiment: null 불가
 - 스타일 slug: hair_styles에 존재해야 함
 - 수집기 반환값: 목록과 각 항목 모두 null 불가
 
 하나라도 실패하면 해당 실행의 관측 저장 트랜잭션 전체를 롤백하고 실행 상태를 FAILED로 바꿉니다. fetched_count는 목록 크기를 기록하지만 inserted_count와 duplicate_count는 0으로 정리합니다.
+### 네이버 블로그 관측 변환
+
+- 검색어: `hair_styles.name`, 정렬은 최신 날짜순
+- 수집 범위: NAVER 응답의 `postdate`가 서울 시간 기준 요청일과 같은 항목
+- observedAt: API가 시각을 주지 않으므로 작성일 00:00(Asia/Seoul)
+- contentText: 제목과 설명의 검색 강조용 HTML 태그를 제거하고 HTML entity와 연속 공백을 정리한 값
+- sourceUrl: API가 반환한 블로그 원문 링크
+- externalId: `스타일 slug | sourceUrl`의 SHA-256 앞에 `naver-blog:`를 붙인 값
+- engagementCount: API가 값을 제공하지 않으므로 0
+- sentiment: AI 분석을 하지 않으므로 UNKNOWN
+
+같은 블로그가 여러 스타일 검색 결과에 나오면 스타일별 관측은 각각 보존하고, 같은 스타일·원문 링크를 다시 처리하면 외부 ID 중복으로 건너뜁니다. 작성 시각이 없어 최신성 점수는 해당 날짜의 00:00 기준이며, UNKNOWN은 DAILY_V1의 중립 기준 0.5를 사용합니다. 수집 성공은 랭킹 생성을 자동으로 호출하지 않습니다.
+
 
 ## 4. 중복·동시 실행·재시도 정책
 
@@ -141,7 +160,7 @@ GET /api/rankings?period=daily
 - ranking_snapshots.scoring_version
 - 같은 기간·날짜의 rank_number 고유 제약
 
-외부 영속 DB에 이 V2가 이미 적용된 사실이 나중에 확인되면 수정된 V2를 적용하면 안 됩니다. 적용된 V2를 원본으로 복구하고 추가 변경을 V3로 분리해야 합니다.
+V2는 첫 기능 커밋에 포함되었으므로 이후에는 수정하지 않습니다. 네이버 출처 등록과 선택적 원문 URL 컬럼은 새 V3 마이그레이션에 추가했습니다.
 
 ## 9. H2와 PostgreSQL 차이 및 남은 범위
 
@@ -149,7 +168,7 @@ GET /api/rankings?period=daily
 
 아직 구현하지 않은 기능은 다음과 같습니다.
 
-- 허가된 공식 API별 수집 어댑터
+- 네이버 외 추가로 허가된 공식 API별 수집 어댑터
 - 자동 수집·일간·주간·월간 스케줄러
 - AI 감정 분석과 모델 신뢰도 저장
 - 헤어 키워드 사전·동의어 정규화와 검수

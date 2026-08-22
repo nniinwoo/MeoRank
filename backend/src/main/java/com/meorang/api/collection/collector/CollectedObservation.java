@@ -9,6 +9,18 @@ public record CollectedObservation(
     OffsetDateTime observedAt,
     String contentText,
     int engagementCount,
-    ObservationSentiment sentiment
+    ObservationSentiment sentiment,
+    String sourceUrl
 ) {
+    public CollectedObservation(
+        String externalId,
+        String hairStyleSlug,
+        OffsetDateTime observedAt,
+        String contentText,
+        int engagementCount,
+        ObservationSentiment sentiment
+    ) {
+        this(externalId, hairStyleSlug, observedAt, contentText,
+            engagementCount, sentiment, null);
+    }
 }
